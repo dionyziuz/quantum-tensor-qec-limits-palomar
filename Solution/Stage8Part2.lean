@@ -19,16 +19,6 @@ lemma c23_ax_dim_ctrl {n mx mz : Type} [Fintype n] [DecidableEq n]
     [Fintype mx] [DecidableEq mx] [Fintype mz] [DecidableEq mz]
     (C : CSSCode n mx mz) : cssLogicalDimZ C = cssLogicalDimZ C := rfl
 
-lemma c27_inspect_64 : True := by
-  have h64 := @c16_target_64_bridge
-  trace_state
-  trivial
-
-lemma c27_inspect_66 : True := by
-  have h66 := @c15_target_66_bridge
-  trace_state
-  trivial
-
 lemma c30_verify_preloaded_targets :
     c15_typeOf (@c15_target_62_bridge) ∧
     c15_typeOf (@c15_target_63_bridge) ∧
@@ -5681,6 +5671,7 @@ lemma qte8_refute_naive_L2_plus_E2 :
       [Fintype mx] [DecidableEq mx] [Fintype mz] [DecidableEq mz]
       (C : CSSCode (Fin L × Fin L) mx mz) (α β M : ℝ),
       1 ≤ L → 1 ≤ r → 1 ≤ d → 0 < α → 0 < β → 0 < M →
+      HasDistanceAtLeast C d →
       IsLDPC C w q →
       α * ((L * L : ℕ) : ℝ) ≤ ((cssLogicalDimZ C : ℕ) : ℝ) →
       β * ((L * L : ℕ) : ℝ) ≤ ((d : ℕ) : ℝ) →
@@ -5690,7 +5681,7 @@ lemma qte8_refute_naive_L2_plus_E2 :
         IsGridEmbedded C r L_edges ∧
         M * (((r : ℕ) : ℝ) ^ 4 * ((L * L : ℕ) : ℝ) + ((L_edges.card : ℕ) : ℝ) ^ 2) <
           ((cssLogicalDimZ C : ℕ) : ℝ) * ((d : ℕ) : ℝ) ^ 2 := by
-  intro L r d w q mx mz _ _ _ _ C α β M hL hr hd hα hβ hM hldpc hk hdβ hthresh
+  intro L r d w q mx mz _ _ _ _ C α β M hL hr hd hα hβ hM _hdist hldpc hk hdβ hthresh
   obtain ⟨L_edges, hemb, hcard⟩ := c127_t76_part3_upper C hL hr hldpc
   refine ⟨L_edges, hemb, ?_⟩
   set nR : ℝ := ((L * L : ℕ) : ℝ)

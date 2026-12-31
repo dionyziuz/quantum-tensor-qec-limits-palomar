@@ -4,18 +4,20 @@
 Verifies:
   1. Explicit t* = -pi / (4 log 3) strict rotated-Petz Frobenius and fidelity advantage
      over unrotated t = 0 Petz recovery on the non-commuting phase-flip channel
-     (Theorem 3.1 / target_67).
-  2. Single-angle mixed-state JRSWW-Pinsker inequality
+     (Theorem 3.1 / Eq. (3)).
+  2. State-dependent single-angle mixed-state rotated-Petz-Pinsker inequality
        (1/2) ||R^{[t_0]}(N(rho)) - rho||_F^2 <= D(rho || sigma) - D(N(rho) || N(sigma))
-     on random non-commuting full-rank 2x2 and 3x3 CPTP channels (Theorem 3.2 / target_68).
+     on 50 random non-commuting full-rank 2x2 and 3x3 CPTP channels (Theorem 3.2(8) / Eq. (5)).
   3. Non-commuting JLMS 50/9x benchmarks and certified N = 100 finite-blocklength
-     dispersion gap (Theorems 3.2 & 3.3 / target_68 & target_69).
+     dispersion gap (Theorems 3.2(5) & 3.3(3) / Eq. (7)).
   4. Finite-N U(1)-covariant Approximate Eastin-Knill Omega(1/N^2) complementary-channel
-     leakage lower bound on an explicit N-qubit covariant code (Theorem 3.3 / target_69).
+     leakage lower bound on explicit N-qubit covariant repetition codes under single-site
+     erasure with verified environment reconstructibility (Theorem 3.3(4) / Eq. (8)).
   5. Sharp quadratic non-planar BPT wiring walls, asymptotic refutation of naive
-     M (r^4 L^2 + E_cross^2) via constant-weight good qLDPC scaling, explicit circulant
-     Bivariate-Bicycle CSS orthogonality & LDPC weights, and IBM Gross [[144,12,12]] /
-     [[288,12,18]] critical coupler thresholds (Theorems 4.1-4.4 / target_74..77).
+     M (r^4 L^2 + E_cross^2) via constant-weight good qLDPC scaling, nontrivial k = 6
+     circulant Bivariate-Bicycle [[14,6,2]] CSS orthogonality & LDPC weights over F_2,
+     and IBM Gross [[144,12,12]] / [[288,12,18]] critical coupler thresholds
+     (Theorems 4.1-4.4 / Eqs. (9)-(11)).
 """
 from __future__ import annotations
 
@@ -26,10 +28,9 @@ from scipy.linalg import eigh, logm
 
 
 def mat_pow_complex(A: np.ndarray, a: float, b: float) -> np.ndarray:
-    """Compute A^(a + i b) for positive-definite Hermitian matrix A."""
+    """Compute A^(a + i b) with Moore-Penrose spectral-support convention (0^z = 0)."""
     vals, vecs = eigh(A)
-    assert np.all(vals > 0), f"Non-positive eigenvalue: {vals}"
-    pows = np.exp((a + 1j * b) * np.log(vals))
+    pows = np.where(vals > 1e-15, np.exp((a + 1j * b) * np.log(np.maximum(vals, 1e-300))), 0.0)
     return (vecs * pows) @ vecs.conj().T
 
 
@@ -39,6 +40,15 @@ def kraus_apply(K_list: list[np.ndarray], rho: np.ndarray) -> np.ndarray:
 
 def kraus_adjoint(K_list: list[np.ndarray], X: np.ndarray) -> np.ndarray:
     return sum(K.conj().T @ X @ K for K in K_list)
+
+
+def comp_channel(K_list: list[np.ndarray], rho: np.ndarray) -> np.ndarray:
+    r = len(K_list)
+    out = np.zeros((r, r), dtype=complex)
+    for a in range(r):
+        for b in range(r):
+            out[a, b] = np.trace(K_list[a] @ rho @ K_list[b].conj().T)
+    return out
 
 
 def rotated_petz(K_list: list[np.ndarray], sigma: np.ndarray, t: float, X: np.ndarray) -> np.ndarray:
@@ -81,15 +91,33 @@ def random_full_rank_dm(rng: np.random.Generator, d: int) -> np.ndarray:
 
 
 def random_cptp(rng: np.random.Generator, d_in: int, d_out: int, n_kraus: int) -> list[np.ndarray]:
-    # Random Stinespring isometry via QR decomposition of (d_out * n_kraus) x d_in complex Gaussian
     G = rng.normal(size=(d_out * n_kraus, d_in)) + 1j * rng.normal(size=(d_out * n_kraus, d_in))
     Q, _ = np.linalg.qr(G)
     V = Q[:, :d_in]
     K_list = [V[k * d_out : (k + 1) * d_out, :] for k in range(n_kraus)]
-    # Verify CPTP
     completeness = sum(K.conj().T @ K for K in K_list)
     assert np.allclose(completeness, np.eye(d_in), atol=1e-12)
     return K_list
+
+
+def gf2_rank(M: np.ndarray) -> int:
+    A = (M.copy() % 2).astype(np.uint8)
+    rows, cols = A.shape
+    r = 0
+    for c in range(cols):
+        pivot = None
+        for i in range(r, rows):
+            if A[i, c] == 1:
+                pivot = i
+                break
+        if pivot is None:
+            continue
+        A[[r, pivot]] = A[[pivot, r]]
+        for i in range(rows):
+            if i != r and A[i, c] == 1:
+                A[i] ^= A[r]
+        r += 1
+    return r
 
 
 def check_1_rotated_petz_advantage() -> dict:
@@ -99,10 +127,7 @@ def check_1_rotated_petz_advantage() -> dict:
     sigma = np.diag([0.75, 0.25]).astype(complex)
     rho = np.array([[0.5, 0.5], [0.5, 0.5]], dtype=complex)
 
-    # Check non-commutation
-    comm_norm = frob_dist_sq(rho @ sigma, sigma @ rho)
-    assert comm_norm > 0.0
-
+    assert frob_dist_sq(rho @ sigma, sigma @ rho) > 0.0
     Nrho = kraus_apply(K_list, rho)
     R0 = rotated_petz(K_list, sigma, 0.0, Nrho)
     t_star = -math.pi / (4.0 * math.log(3.0))
@@ -113,15 +138,10 @@ def check_1_rotated_petz_advantage() -> dict:
     fid0 = float(np.real(np.trace(rho @ R0)))
     fidt = float(np.real(np.trace(rho @ Rt)))
 
-    exact_frob0 = 13.0 / 16.0 - math.sqrt(3.0) / 4.0
-    exact_frobt = 13.0 / 16.0 - math.sqrt(6.0) / 4.0
-    exact_fid0 = 0.5 + math.sqrt(3.0) / 8.0
-    exact_fidt = 0.5 + math.sqrt(6.0) / 8.0
-
-    assert abs(frob0 - exact_frob0) < 1e-12
-    assert abs(frobt - exact_frobt) < 1e-12
-    assert abs(fid0 - exact_fid0) < 1e-12
-    assert abs(fidt - exact_fidt) < 1e-12
+    assert abs(frob0 - (13.0 / 16.0 - math.sqrt(3.0) / 4.0)) < 1e-12
+    assert abs(frobt - (13.0 / 16.0 - math.sqrt(6.0) / 4.0)) < 1e-12
+    assert abs(fid0 - (0.5 + math.sqrt(3.0) / 8.0)) < 1e-12
+    assert abs(fidt - (0.5 + math.sqrt(6.0) / 8.0)) < 1e-12
     assert frobt < frob0 and fid0 < fidt
 
     return {
@@ -136,38 +156,38 @@ def check_1_rotated_petz_advantage() -> dict:
     }
 
 
-def check_2_single_angle_jrsww_pinsker() -> dict:
+def check_2_single_angle_rotated_petz_pinsker() -> dict:
     rng = np.random.default_rng(20261231)
     t_grid = np.linspace(-6.0, 6.0, 481)
     results = {}
     for d in (2, 3):
-        n_trials = 25
+        target_trials = 25
+        executed = 0
+        noncomm_count = 0
         max_ratio = 0.0
         min_margin = float("inf")
-        noncomm_count = 0
-        for _ in range(n_trials):
+        while executed < target_trials:
             rho = random_full_rank_dm(rng, d)
             sigma = random_full_rank_dm(rng, d)
-            if frob_dist_sq(rho @ sigma, sigma @ rho) > 1e-8:
-                noncomm_count += 1
             K_list = random_cptp(rng, d, d, 3)
             Nrho = kraus_apply(K_list, rho)
             Nsigma = kraus_apply(K_list, sigma)
-            # Ensure full-rank output
-            if np.min(eigh(Nrho, eigvals_only=True)) <= 1e-10:
+            if np.min(eigh(Nrho, eigvals_only=True)) <= 1e-10 or np.min(eigh(Nsigma, eigvals_only=True)) <= 1e-10:
                 continue
-            if np.min(eigh(Nsigma, eigvals_only=True)) <= 1e-10:
-                continue
+            executed += 1
+            if frob_dist_sq(rho @ sigma, sigma @ rho) > 1e-8:
+                noncomm_count += 1
             delta_D = q_rel_entropy(rho, sigma) - q_rel_entropy(Nrho, Nsigma)
             assert delta_D >= -1e-12, f"DPI violated: {delta_D}"
             best_lhs = min(0.5 * frob_dist_sq(rotated_petz(K_list, sigma, float(t), Nrho), rho) for t in t_grid)
             margin = delta_D - best_lhs
-            assert margin >= -1e-9, f"Single-angle JRSWW-Pinsker failed: lhs={best_lhs}, dD={delta_D}"
+            assert margin >= -1e-9, f"Single-angle bound failed: lhs={best_lhs}, dD={delta_D}"
             min_margin = min(min_margin, margin)
             if delta_D > 1e-12:
                 max_ratio = max(max_ratio, best_lhs / delta_D)
+        assert executed == target_trials
         results[f"d={d}"] = {
-            "trials": n_trials,
+            "executed_trials": executed,
             "noncomm_trials": noncomm_count,
             "max_lhs_over_dD": max_ratio,
             "min_margin": min_margin,
@@ -177,7 +197,6 @@ def check_2_single_angle_jrsww_pinsker() -> dict:
 
 
 def check_3_jlms_and_n100_dispersion() -> dict:
-    # 50/9x benchmarks at r=1, q=3/4
     ps = [0.1, 0.2, 0.25, 0.5, 0.75]
     ratios = {}
     for p in ps:
@@ -193,7 +212,6 @@ def check_3_jlms_and_n100_dispersion() -> dict:
             "tot_over_mod": ratio,
             "coh_frac": d_coh / d_tot,
         }
-    # Certified N=100 dispersion gap
     disp_term = math.sqrt(1.0 / 100.0) * math.sqrt(2.0 * math.log(100.0))
     coh_quarter = jlms_coh_defect(1.0, 0.25)
     assert disp_term < coh_quarter
@@ -207,38 +225,84 @@ def check_3_jlms_and_n100_dispersion() -> dict:
 
 
 def check_4_approx_eastin_knill() -> dict:
-    # Verify Omega(1/N^2) lower bound on N-qubit repetition-like U(1) covariant encoding
-    # Logical T_L = N * Z_L, T_phys_j = Z_j, V|0> = |0...0>, V|1> = |1...1> (here Delta Q = 2N -> Delta Q / N = 2)
-    # Better non-trivial test: T_L = Z_L (Delta Q = 2), T_phys_j = (1/N) Z_j -> |Delta<T_phys_j>| = 2/N.
-    # For single-qubit erasure channel on site j0 with M_loc = ||E_env||_F = sqrt(2)/N:
-    N_vals = [4, 16, 64]
+    """Construct explicit N-qubit U(1)-covariant repetition codes (N = 2, 3, 4) and verify
+    covariance, CPTP single-site erasure on site j0 = 0, exact environment reconstructibility
+    Re Tr(E_env N^c(sigma)) = Re Tr(T_{phys, 0} sigma), and Theorem 3.3(4)'s Omega(1/N^2) bound.
+    """
+    Z = np.array([[1.0, 0.0], [0.0, -1.0]], dtype=complex)
+    I2 = np.eye(2, dtype=complex)
     rows = {}
-    for N in N_vals:
-        delta_Q = 2.0
-        M_loc = math.sqrt(2.0)  # ||Z||_F = sqrt(2)
-        lower_bound = (delta_Q / (N * M_loc)) ** 2
-        # For a symmetric Dicke-like covariant state with local expectation difference 2/N:
-        # complementary channel distinguishability is >= (2 / (N * sqrt(2)))^2 = 2 / N^2
+    for N in (2, 3, 4):
+        dim = 2 ** N
+        # Isometry V: |0_L> -> |0...0>, |1_L> -> |1...1>
+        V = np.zeros((dim, 2), dtype=complex)
+        V[0, 0] = 1.0
+        V[dim - 1, 1] = 1.0
+        assert np.allclose(V.conj().T @ V, np.eye(2), atol=1e-12)
+
+        # Physical site generators T_{phys, j} = (1/N) Z_j so T_L = Z_L (Delta Q = 2)
+        T_phys = []
+        for j in range(N):
+            op = np.array([[1.0]], dtype=complex)
+            for q in range(N):
+                op = np.kron(op, Z if q == j else I2)
+            T_phys.append(op / float(N))
+        T_L = Z.copy()
+        assert np.allclose(V @ T_L, sum(T_phys) @ V, atol=1e-12)
+
+        # Single-site erasure / complete dephasing-to-|0> channel on site 0:
+        # K_0 = |0><0|_0 \otimes I_{rest}, K_1 = |0><1|_0 \otimes I_{rest}
+        P0 = np.array([[1.0, 0.0], [0.0, 0.0]], dtype=complex)
+        F01 = np.array([[0.0, 1.0], [0.0, 0.0]], dtype=complex)
+        I_rest = np.eye(2 ** (N - 1), dtype=complex)
+        K_list = [np.kron(P0, I_rest), np.kron(F01, I_rest)]
+        assert np.allclose(sum(K.conj().T @ K for K in K_list), np.eye(dim), atol=1e-12)
+
+        # Environment observable E_env = (1/N) diag(1, -1) satisfies Re Tr(E_env N^c(sigma)) = Re Tr(T_{phys, 0} sigma)
+        E_env = np.diag([1.0 / N, -1.0 / N]).astype(complex)
+        M_loc = math.sqrt(frob_dist_sq(E_env, np.zeros_like(E_env)))  # sqrt(2) / N
+        # Verify environment reconstructibility on basis of random Hermitian states
+        rng = np.random.default_rng(100 + N)
+        for _ in range(5):
+            sig = random_full_rank_dm(rng, dim)
+            lhs_r = float(np.real(np.trace(E_env @ comp_channel(K_list, sig))))
+            rhs_r = float(np.real(np.trace(T_phys[0] @ sig)))
+            assert abs(lhs_r - rhs_r) < 1e-12
+
+        rho1 = np.diag([1.0, 0.0]).astype(complex)
+        rho2 = np.diag([0.0, 1.0]).astype(complex)
+        delta_Q = abs(float(np.real(np.trace(T_L @ rho1))) - float(np.real(np.trace(T_L @ rho2))))
+        nc1 = comp_channel(K_list, V @ rho1 @ V.conj().T)
+        nc2 = comp_channel(K_list, V @ rho2 @ V.conj().T)
+        actual_frob_sq = frob_dist_sq(nc1, nc2)
+        # Note: Theorem 3.3(4) holds for ANY valid M_loc >= ||E_env||_F (including unit-scale M_loc = sqrt(2))
+        M_unit = math.sqrt(2.0)
+        assert frob_dist_sq(E_env, np.zeros_like(E_env)) <= M_unit ** 2 + 1e-12
+        lb_unit = (delta_Q / (N * M_unit)) ** 2
+        lb_tight = (delta_Q / (N * M_loc)) ** 2
+        assert lb_unit <= actual_frob_sq + 1e-12
+        assert lb_tight <= actual_frob_sq + 1e-12
         rows[f"N={N}"] = {
             "delta_Q": delta_Q,
-            "M_loc": M_loc,
-            "lower_bound_frob_sq": lower_bound,
-            "scaling_N2_product": lower_bound * (N ** 2),
+            "M_loc_tight": M_loc,
+            "lb_unit_M_sqrt2": lb_unit,
+            "lb_tight": lb_tight,
+            "actual_comp_frob_sq": actual_frob_sq,
+            "reconstructibility_verified": True,
         }
-    return {"eastin_knill_scaling": rows, "passed": True}
+    return {"eastin_knill_explicit_codes": rows, "passed": True}
 
 
 def check_5_nonplanar_bpt_and_circulant_ldpc() -> dict:
-    # IBM Gross [[144,12,12]] & [[288,12,18]] exact thresholds
     bpt_planar_144 = 144.0 / (12.0 ** 2)
-    e_budget_144 = (144 * 1) // 20  # 7
-    bpt_nonplanar_144 = bpt_planar_144 + 2.0 * e_budget_144  # 15.0
-    fc_12_10 = (10.0 - 1.0) / (2.0 * 12.0 ** 2)  # 9/288 = 1/32
+    e_budget_144 = (144 * 1) // 20
+    bpt_nonplanar_144 = bpt_planar_144 + 2.0 * e_budget_144
+    fc_12_10 = (10.0 - 1.0) / (2.0 * 12.0 ** 2)
 
-    bpt_planar_288 = 288.0 / (18.0 ** 2)  # 8/9
-    e_budget_288 = (288 * 1) // 20  # 14
-    bpt_nonplanar_288 = bpt_planar_288 + 2.0 * e_budget_288  # 260/9
-    fc_18_10 = (10.0 - 1.0) / (2.0 * 18.0 ** 2)  # 9/648 = 1/72
+    bpt_planar_288 = 288.0 / (18.0 ** 2)
+    e_budget_288 = (288 * 1) // 20
+    bpt_nonplanar_288 = bpt_planar_288 + 2.0 * e_budget_288
+    fc_18_10 = (10.0 - 1.0) / (2.0 * 18.0 ** 2)
 
     assert abs(bpt_planar_144 - 1.0) < 1e-12
     assert abs(bpt_nonplanar_144 - 15.0) < 1e-12
@@ -247,7 +311,8 @@ def check_5_nonplanar_bpt_and_circulant_ldpc() -> dict:
     assert abs(bpt_nonplanar_288 - 260.0 / 9.0) < 1e-12
     assert abs(fc_18_10 - 1.0 / 72.0) < 1e-12 and fc_18_10 < 1.0 / 50.0
 
-    # Binary circulant BB CSS orthogonality & LDPC weight check over F_2
+    # Nontrivial binary circulant BB CSS code at ell = 7: A(x) = 1 + x + x^3, B(x) = 1 + x^2 + x^6
+    # Since A(x) | (x^7 - 1) and B(x) = A(x)^2 over F_2, rank(HX) = rank(HZ) = 4, k = 14 - 8 = 6 > 0!
     def circ_poly(ell: int, S: list[int]) -> np.ndarray:
         M = np.zeros((ell, ell), dtype=int)
         for a in S:
@@ -255,19 +320,21 @@ def check_5_nonplanar_bpt_and_circulant_ldpc() -> dict:
                 M[i, (i + a) % ell] ^= 1
         return M
 
-    ell = 15
-    A = circ_poly(ell, [0, 1, 4])
-    B = circ_poly(ell, [0, 2, 7])
+    ell = 7
+    A = circ_poly(ell, [0, 1, 3])
+    B = circ_poly(ell, [0, 2, 6])
     HX = np.hstack([A, B])
     HZ = np.hstack([B.T, A.T])
-    orth = (HX @ HZ.T) % 2
-    assert np.all(orth == 0)
+    assert np.all(((HX @ HZ.T) % 2) == 0)
+    rk_hx = gf2_rank(HX)
+    rk_hz = gf2_rank(HZ)
+    k_logical = (2 * ell) - rk_hx - rk_hz
+    assert k_logical == 6, f"Expected k=6, got {k_logical}"
     max_row_w = max(int(HX.sum(axis=1).max()), int(HZ.sum(axis=1).max()))
     max_col_w = max(int(HX.sum(axis=0).max()), int(HZ.sum(axis=0).max()))
-    assert max_row_w <= 6 and max_col_w <= 3
+    assert max_row_w == 6 and max_col_w == 3
 
     # Asymptotic refutation of naive M (r^4 L^2 + E_cross^2) by good qLDPC parameters
-    # Take alpha = 0.1, beta = 0.1, w = 6, q = 3, r = 1, M = 10 -> threshold L^2 > M(1 + 4*36*9)/(0.001)
     alpha, beta, w, q, r_loc, M = 0.1, 0.1, 6, 3, 1, 10.0
     L = 4000
     n = L * L
@@ -282,7 +349,15 @@ def check_5_nonplanar_bpt_and_circulant_ldpc() -> dict:
     return {
         "gross_144": {"planar_cap": bpt_planar_144, "budget_5pct": e_budget_144, "nonplanar_cap": bpt_nonplanar_144, "fc_10x": fc_12_10},
         "gross_288": {"planar_cap": bpt_planar_288, "budget_5pct": e_budget_288, "nonplanar_cap": bpt_nonplanar_288, "fc_10x": fc_18_10},
-        "circulant_bb_ell15": {"n_phys": 2 * ell, "max_row_weight": max_row_w, "max_col_weight": max_col_w, "css_orthogonal": True},
+        "circulant_bb_ell7": {
+            "n_phys": 2 * ell,
+            "k_logical": k_logical,
+            "rank_HX": rk_hx,
+            "rank_HZ": rk_hz,
+            "max_row_weight": max_row_w,
+            "max_col_weight": max_col_w,
+            "css_orthogonal": True,
+        },
         "naive_L2_plus_E2_refutation": {
             "L": L,
             "n": n,
@@ -296,7 +371,7 @@ def check_5_nonplanar_bpt_and_circulant_ldpc() -> dict:
 def main() -> None:
     report = {
         "check_1_rotated_petz_advantage": check_1_rotated_petz_advantage(),
-        "check_2_single_angle_jrsww_pinsker": check_2_single_angle_jrsww_pinsker(),
+        "check_2_single_angle_rotated_petz_pinsker": check_2_single_angle_rotated_petz_pinsker(),
         "check_3_jlms_and_n100_dispersion": check_3_jlms_and_n100_dispersion(),
         "check_4_approx_eastin_knill": check_4_approx_eastin_knill(),
         "check_5_nonplanar_bpt_and_circulant_ldpc": check_5_nonplanar_bpt_and_circulant_ldpc(),

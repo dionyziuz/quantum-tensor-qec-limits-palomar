@@ -111,7 +111,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "quantum_tensor_qec",
+ "name": "quantum_tensor_qec_limits",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }

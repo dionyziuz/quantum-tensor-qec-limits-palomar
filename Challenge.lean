@@ -19,17 +19,22 @@ Standalone Lean 4 + Mathlib formalization of 8 theorems under `namespace QTEQECL
   Complementary channel Stinespring duality, Knill–Laflamme leakage & quantitative Bény–Oreshkov
   recovery-vs-leakage trade-off, dephasing leakage witness, `2×` and `50/9×` non-commuting
   JLMS dominance benchmarks, unbounded multiplicative non-commuting separation, commuting
-  rigidity of rotated Petz maps, **single-angle (`∃ t₀ ∈ ℝ`) general full-rank mixed-state
-  JRSWW–Pinsker inequality**, and universal finite-mixture corollary.
+  rigidity of rotated Petz maps, **state-dependent (`ρ`-dependent) single-angle (`∃ t₀ ∈ ℝ`)
+  general full-rank mixed-state rotated-Petz–Pinsker inequality** (Wilde 2015 Hadamard three-lines
+  setting, distinct from JRSWW 2018's `ρ`-independent universal integral recovery map), and its
+  state-dependent finite-mixture corollary.
 - **Theorem 3.3 (`QTEQECLimits.finite_blocklength_dispersion_and_approx_eastin_knill`):**
   Second-order dispersion rates (`R_ach`, `R_conv`), holographic erasure capacity and dispersion
   thresholds, finite-blocklength coherence-vs-modular separation with certified `N = 100` gap,
   finite-`N` `U(1)`-covariant Approximate Eastin–Knill `Ω(1/N²)` complementary-channel leakage
-  lower bound, and Heisenberg-vs-SQL separation.
+  lower bound (for any CPTP `K`, `M_loc > 0`, and environment observable `E_env` with
+  `‖E_env‖_F² ≤ M_loc²` reconstructing `T_{phys, j₀}` via `Re Tr(E_env 𝒩^c(σ)) = Re Tr(T_{phys, j₀} σ)`),
+  and Heisenberg-vs-SQL separation.
 - **Theorem 3.4 (`QTEQECLimits.aqec_grand_synthesis`):**
-  Part I Grand Synthesis unifying general Pinsker–Klein rigidity, `N`-copy coherence scaling,
-  single-angle mixed-state JRSWW–Pinsker, strict rotated-Petz witness, Bény–Oreshkov trade-off,
-  certified `N = 100` dispersion gap, and finite-`N` Approximate Eastin–Knill.
+  Part I Grand Synthesis unifying seven results: (1) full-rank Pinsker–Klein rigidity,
+  (2) `N`-copy coherence scaling, (3) state-dependent single-angle mixed-state rotated-Petz–Pinsker,
+  (4) explicit `t* = -π/(4 log 3)` strict rotated-Petz witness, (5) Bény–Oreshkov trade-off,
+  (6) certified `N = 100` dispersion gap, and (7) finite-`N` `U(1)`-covariant Approximate Eastin–Knill.
 - **Theorem 4.1 (`QTEQECLimits.nonplanar_bpt_quadratic_walls`):**
   Sharp non-asymptotic quadratic non-planar BPT wiring wall `k d² ≤ 320 r⁴ L² + 4 E_cross d²`,
   single-qubit super-planar distance wall `d ≤ 4 r L + 2 E_cross`, deep super-planar scaling
@@ -343,6 +348,8 @@ def aqecIsU1CovariantCode {m d : Type*} [Fintype m] [DecidableEq m] [Fintype d] 
 -- Part II: Non-Planar BPT qLDPC, 3D Grid, RT-Min-Cut & Lifted-Product Definitions
 -- =============================================================================
 
+/-- Adapted from Edwin Jongsma, `quantum-tensor-entropy-palomar` (MIT License,
+    PALOMAR-2026-12-22-000047, commit `de163f2593325ae6d62fc316086f943b9d69679f`). -/
 structure TensorNetwork (V E : Type*) [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
     (d : Fin 4 → ℕ) where
   bdry : Fin 4 → V
@@ -753,12 +760,14 @@ theorem rotated_petz_and_strict_rotation_advantage :
 (4) Explicit dephasing complementary-channel witness separating `aqecCohState r` and `aqecDiagRef q` (`q ≠ 1/2`).
 (5) Global `2×` coherence dominance on `q ∈ [1/4, 3/4]`, `p ∈ (0, 1]` and certified `50/9×` benchmarks at `q = 3/4`.
 (6) Unbounded multiplicative non-commuting separation: for every `p ∈ (0, 1]` and `M > 0`, there exists `q ∈ (1/2, 1)`
-    with `M * jlmsModDefect q p < jlmsCoherenceDefect 1 p < jlmsTotalDefect 1 q p`.
+    with `M * jlmsModDefect q p < jlmsCoherenceDefect 1 p` and `M * jlmsModDefect q p < jlmsTotalDefect 1 q p`.
 (7) Commuting rigidity of rotated Petz maps (`ℛ^{[t]}(𝒩(ρ)) = ℛ^{[0]}(𝒩(ρ))` for all `t ∈ ℝ`).
-(8) **Single-Angle Mixed-State JRSWW–Pinsker Bound:** For every finite-dimensional CPTP channel `K` and full-rank
-    density matrices `ρ, σ` with full-rank `𝒩(ρ), 𝒩(σ)`, there exists a single finite rotation angle `t₀ ∈ ℝ`
-    such that `(1/2) ‖ℛ^{[t₀]}(𝒩(ρ)) - ρ‖_F² ≤ D(ρ ‖ σ) - D(𝒩(ρ) ‖ 𝒩(σ))`.
-(9) Universal finite-mixture JRSWW–Pinsker corollary. -/
+(8) **State-Dependent Single-Angle Mixed-State Rotated-Petz–Pinsker Bound (Wilde 2015 setting):**
+    For every finite-dimensional CPTP channel `K` and full-rank density matrices `ρ, σ` with full-rank
+    `𝒩(ρ), 𝒩(σ)`, there exists a `ρ`-dependent single finite rotation angle `t₀ ∈ ℝ` such that
+    `(1/2) ‖ℛ^{[t₀]}(𝒩(ρ)) - ρ‖_F² ≤ D(ρ ‖ σ) - D(𝒩(ρ) ‖ 𝒩(σ))` (distinct from JRSWW 2018's
+    `ρ`-independent universal integral recovery channel).
+(9) State-dependent finite-mixture rotated-Petz–Pinsker corollary (`k, w, ts` may depend on `ρ`). -/
 theorem mixed_state_jrsww_pinsker_and_beny_oreshkov :
     (∀ {n m ι : Type}
         [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype ι] [DecidableEq ι]
@@ -865,8 +874,10 @@ theorem mixed_state_jrsww_pinsker_and_beny_oreshkov :
     and certified `N = 100` dispersion gap (`√(1/100) √(2 log 100) < jlmsCoherenceDefect 1 (1/4)`).
 (4) Finite-`N` `U(1)`-covariant Approximate Eastin–Knill theorem (`1 ≤ N`, `aqecIsU1CovariantCode V T_L T_phys`):
     charge conservation, pigeonhole local site `j₀ : Fin N` with `ΔQ / N ≤ |Δ⟨T_{phys, j₀}⟩|`, and
-    squared Frobenius complementary-channel leakage lower bound `(ΔQ / (N * M_loc))² ≤ ‖𝒩^c(Vρ₁V†) - 𝒩^c(Vρ₂V†)‖_F²`
-    (strict distinguishability whenever `0 < ΔQ`).
+    for any CPTP channel `K`, `M_loc > 0`, and environment observable `E_env` with `‖E_env‖_F² ≤ M_loc²`
+    satisfying `∀ σ, Re Tr(E_env 𝒩^c(σ)) = Re Tr(T_{phys, j₀} σ)`, the squared Frobenius
+    complementary-channel leakage lower bound `(ΔQ / (N * M_loc))² ≤ ‖𝒩^c(Vρ₁V†) - 𝒩^c(Vρ₂V†)‖_F²`
+    (and strict distinguishability whenever `0 < ΔQ`).
 (5) Heisenberg-vs-SQL asymptotic separation (`(c_H / N) / (c_SQL / √N) → 0`). -/
 theorem finite_blocklength_dispersion_and_approx_eastin_knill :
     (∀ (C V ε : ℝ), 0 < C → 0 < V → 0 < ε → ε < 1 / 2 →
@@ -940,11 +951,11 @@ theorem finite_blocklength_dispersion_and_approx_eastin_knill :
   sorry
 
 /-- **Theorem 3.4 (Part I Grand Synthesis — Approximate QEC, Single-Angle Rotated-Petz & Finite-`N` Eastin–Knill):**
-Unifies general finite-dimensional quantum Pinsker–Klein rigidity, `N`-copy coherence fraction invariance,
-Bény–Oreshkov recovery-vs-leakage trade-off, single-angle mixed-state JRSWW–Pinsker (`∃ t₀ : ℝ`),
-rotated-Petz CPTP & explicit `t* = -π / (4 log 3)` strict gain, unbounded non-commuting separation,
-dispersion convergence, certified `N = 100` gap, finite-`N` `U(1)`-covariant Approximate Eastin–Knill,
-and Heisenberg-vs-SQL separation. -/
+Unifies seven Part-I results: (1) full-rank quantum Pinsker–Klein rigidity, (2) `N`-copy coherence
+fraction invariance and diverging defect, (3) state-dependent single-angle mixed-state
+rotated-Petz–Pinsker (`∃ t₀ : ℝ`), (4) explicit `t* = -π / (4 log 3)` strict rotated-Petz witness,
+(5) Bény–Oreshkov recovery-vs-leakage trade-off, (6) certified `N = 100` finite-blocklength gap,
+and (7) finite-`N` `U(1)`-covariant Approximate Eastin–Knill (under environment reconstructibility). -/
 theorem aqec_grand_synthesis :
     (∀ {n : Type} [Fintype n] [DecidableEq n]
         (ρ σ : Matrix n n ℂ)
@@ -1055,6 +1066,7 @@ theorem nonplanar_bpt_quadratic_walls :
         [Fintype mx] [DecidableEq mx] [Fintype mz] [DecidableEq mz]
         (C : CSSCode (Fin L × Fin L) mx mz) (α β M : ℝ),
         1 ≤ L → 1 ≤ r → 1 ≤ d → 0 < α → 0 < β → 0 < M →
+        HasDistanceAtLeast C d →
         IsLDPC C w q →
         α * ((L * L : ℕ) : ℝ) ≤ ((cssLogicalDimZ C : ℕ) : ℝ) →
         β * ((L * L : ℕ) : ℝ) ≤ ((d : ℕ) : ℝ) →
@@ -1155,6 +1167,8 @@ theorem nonplanar_3d_rt_bridge_and_coupler_phase_transition :
 (1b) Quasi-cyclic block-circulant CSS codes with constant-weight `IsLDPC` independent of lift size `ℓ`.
 (1c) Lifted hypergraph-product (HGP) CSS codes of binary circulants with constant-weight `IsLDPC`.
 (2) Bounded-weight (`IsLDPC`) super-planar HGP theorem breaking `320 r_loc⁴ n_phys` whenever
+    `1 ≤ r_loc`, `0 < α`, `0 < β`, `|m₁| ≤ |n₁|`, `|m₂| ≤ |n₂|`, `|n₁| = |n₂|`,
+    `α |n₁| ≤ classicalDim H₁`, `α |n₂| ≤ classicalDim H₂`, `β |n₁| ≤ d`, and
     `1280 r_loc⁴ < α² β² n_phys`.
 (3) Universal `O(n)` embedding upper bound (`E_cross ≤ 2 w q L²`) for any `IsLDPC C w q` code on `Fin L × Fin L`,
     and exact `Θ(n)` coupler-ceiling tightness matching Theorem 4.1 (`(α/8) L² ≤ E_cross ≤ 2 w q L²`). -/

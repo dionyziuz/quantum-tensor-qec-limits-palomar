@@ -290,6 +290,8 @@ def aqecIsU1CovariantCode {m d : Type*} [Fintype m] [DecidableEq m] [Fintype d] 
 -- Part II: Non-Planar BPT qLDPC, 3D Grid, RT-Min-Cut & Lifted-Product Definitions
 -- =============================================================================
 
+/-- Adapted from Edwin Jongsma, `quantum-tensor-entropy-palomar` (MIT License,
+    PALOMAR-2026-12-22-000047, commit `de163f2593325ae6d62fc316086f943b9d69679f`). -/
 structure TensorNetwork (V E : Type*) [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
     (d : Fin 4 → ℕ) where
   bdry : Fin 4 → V
