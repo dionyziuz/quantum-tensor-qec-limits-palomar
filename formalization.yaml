@@ -158,13 +158,13 @@ sources:
     authors:
       - "Nouedyn Baspin"
       - "Anirudh Krishna"
-    id: "https://arxiv.org/abs/2106.00765"
+    id: "https://arxiv.org/abs/2109.10982"
     type: "paper"
     relationship: "independently-proves"
     note: >-
       Establishes non-planar interaction-graph and long-range coupler lower bounds for 2D-embedded
-      quantum codes, whose explicit-constant quadratic and coupler-tightness versions are formalized
-      in Theorems 4.1-4.3.
+      quantum codes (Phys. Rev. Lett. 129, 050505, 2022), whose explicit-constant quadratic and
+      coupler-tightness versions are formalized in Theorems 4.1-4.3.
   - title: "High-threshold and low-overhead fault-tolerant quantum memory"
     authors:
       - "Sergey Bravyi"
@@ -190,13 +190,20 @@ sources:
       non-commuting JLMS gap on 2x2 depolarizing channels.
 
 related_formalizations:
-  - id: "https://github.com/dionyziuz/quantum-tensor-entropy-palomar"
+  - id: "PALOMAR-2026-12-22-000047"
+    name: "quantum-tensor-entropy-palomar"
+    url: "https://github.com/dionyziuz/quantum-tensor-entropy-palomar"
+    commit: "de163f2593325ae6d62fc316086f943b9d69679f"
+    license: "MIT"
     relationship: "adapts"
     note: >-
       Carries forward the finite TensorNetwork, tnCutEdges, rtCutBond, homologousCuts, and
       rtMinCutArea definitions (MIT license, PALOMAR-2026-12-22-000047) for the RT-min-cut to CSS
       logical dimension bridge in Theorem 4.2(3).
-  - id: "https://github.com/dionyziuz/quantum-tensor-qec-palomar"
+  - id: "dionyziuz/quantum-tensor-qec-palomar"
+    name: "quantum-tensor-qec-palomar"
+    url: "https://github.com/dionyziuz/quantum-tensor-qec-palomar"
+    license: "MIT"
     relationship: "independent"
     note: >-
       Companion exact holographic QEC and perturbed non-commuting JLMS formalization (MIT license).
@@ -206,7 +213,8 @@ alignment:
   statements:
     - source: "Theorem 3.1"
       lean: "QTEQECLimits.rotated_petz_and_strict_rotation_advantage"
-      status: "complete"
+      module: "Challenge"
+      status: "proved"
       note: >-
         For finite-dimensional CPTP K, full-rank positive Hermitian sigma and N(sigma), and t in R:
         rotated-Petz CPTP realization, fixed point R^{[t]}(N(sigma)) = sigma, trace and density-matrix
@@ -216,7 +224,8 @@ alignment:
         at sigma = diag(3/4, 1/4), rho = |+><+|, t* = -pi/(4 log 3) with exact Frobenius and fidelity gain.
     - source: "Theorem 3.2"
       lean: "QTEQECLimits.mixed_state_jrsww_pinsker_and_beny_oreshkov"
-      status: "complete"
+      module: "Challenge"
+      status: "proved"
       note: >-
         Complementary-channel Stinespring duality; Knill-Laflamme leakage bound on P rho P = rho;
         Beny-Oreshkov leakage-vs-recovery trade-off for diagonal KL spectra c a >= c_0 > 0, sum c a = 1;
@@ -228,7 +237,8 @@ alignment:
         and universal finite-mixture corollary.
     - source: "Theorem 3.3"
       lean: "QTEQECLimits.finite_blocklength_dispersion_and_approx_eastin_knill"
-      status: "complete"
+      module: "Challenge"
+      status: "proved"
       note: >-
         Second-order dispersion rates R_ach and R_conv (C > 0, V > 0, 0 < eps < 1/2, N >= 1) with
         monotonicity, convergence to C, and exact delta-threshold; holographic erasure capacity and
@@ -239,7 +249,8 @@ alignment:
         for Delta Q > 0; and Heisenberg-vs-SQL separation (c_H > 0, c_SQL > 0).
     - source: "Theorem 3.4"
       lean: "QTEQECLimits.aqec_grand_synthesis"
-      status: "complete"
+      module: "Challenge"
+      status: "proved"
       note: >-
         Part I Grand Synthesis combining full-rank quantum Pinsker-Klein rigidity, N-copy coherence
         fraction invariance (q in [1/4, 3/4], p in (0, 1], N >= 1), single-angle mixed-state
@@ -247,7 +258,8 @@ alignment:
         certified N = 100 gap, and finite-N U(1)-covariant Approximate Eastin-Knill.
     - source: "Theorem 4.1"
       lean: "QTEQECLimits.nonplanar_bpt_quadratic_walls"
-      status: "complete"
+      module: "Challenge"
+      status: "proved"
       note: >-
         For any CSSCode (Fin L x Fin L) mx mz with 1 <= L, 1 <= r, 1 <= d, HasDistanceAtLeast C d,
         IsGridEmbedded C r L_edges: sharp quadratic non-planar BPT wall
@@ -258,7 +270,8 @@ alignment:
         whenever M (r^4 + 4 w^2 q^2) < alpha beta^2 L^2.
     - source: "Theorem 4.2"
       lean: "QTEQECLimits.nonplanar_3d_rt_bridge_and_coupler_phase_transition"
-      status: "complete"
+      module: "Challenge"
+      status: "proved"
       note: >-
         2D planar/non-planar BPT limits (1 <= L, r, d); 3D non-planar BPT on Fin L x Fin L x Fin L
         (1 <= L, r, d, s, s^3 < d, s + r <= 2 L); holographic RT-min-cut to CSS logical dimension
@@ -269,7 +282,8 @@ alignment:
         thresholds.
     - source: "Theorem 4.3"
       lean: "QTEQECLimits.circulant_lifted_product_ldpc_and_coupler_tightness"
-      status: "complete"
+      module: "Challenge"
+      status: "proved"
       note: >-
         Binary circulant BB CSS + IsLDPC (|S|+|T|, max |S| |T|); quasi-cyclic block-circulant CSS +
         IsLDPC independent of lift size ell; lifted-HGP of circulants + IsLDPC; bounded-weight IsLDPC
@@ -278,14 +292,29 @@ alignment:
         coupler-ceiling tightness (alpha/8) L^2 <= E_cross <= 2 w q L^2 for super-planar IsLDPC codes.
     - source: "Theorem 4.4"
       lean: "QTEQECLimits.nonplanar_qldpc_grand_synthesis"
-      status: "complete"
+      module: "Challenge"
+      status: "proved"
       note: >-
         Part II Grand Synthesis combining the quadratic non-planar BPT and single-qubit distance walls,
         circulant BB IsLDPC existence, exact Theta(n) coupler-ceiling tightness, max-coupler-length
         trade-off, and certified IBM Gross [[144,12,12]] and [[288,12,18]] benchmarks.
 
+toolchain:
+  prover: "lean4"
+  version: "v4.35.0-rc2"
+  dependencies:
+    - name: "mathlib"
+      version: "v4.35.0-rc2"
+      rev: "065356127b1dc0016f66b7283ce0ce2c4055aa55"
+
 status:
-  completeness: "complete"
+  completion: "complete"
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Quot.sound"
+    - "Classical.choice"
   scope: >-
     All 8 public theorems in comparator.json are proved in Solution.lean (with submodules
     Solution/Defs.lean, Solution/Stage7Part1.lean, Solution/Stage7Part2.lean, Solution/Stage8Part1.lean,
@@ -295,14 +324,43 @@ status:
     complex matrices and finite binary CSS codes on 2D/3D grids; infinite-dimensional von Neumann
     algebras and asymptotic fault-tolerant decoding thresholds are out of scope.
 
-toolchain:
-  prover: "lean4"
-  version: "leanprover/lean4:v4.35.0-rc2"
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "large language models via human-in-the-loop Lean 4 proving harness"
+      framework: "proof_harness (https://github.com/dionyziuz/proof_harness)"
+      tool_setup: >-
+        Exploratory proof synthesis carried out with the author's human-in-the-loop Lean 4
+        proving harness against leanprover/lean4:v4.35.0-rc2 and Mathlib.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "local workstation and API inference"
+      prompting_notes: >-
+        Multi-stage human-guided theorem-proving loop with Python numerical cross-checks
+        and zero-warning compilation under -DwarningAsError=true.
+    - method: "manual"
+      models: []
+      framework: "n/a"
+      tool_setup: >-
+        Human problem formulation, mathematical audit of all 8 statements and 110 definitions,
+        scope boundary specification, literature attribution, and standalone Challenge/Solution
+        packaging.
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "0"
+        hardware: "local workstation"
+      prompting_notes: "n/a"
+  spend_usd: "not tracked"
+  notes: >-
+    All 8 public theorems in Solution.lean were machine-checked by the Lean 4 kernel
+    (v4.35.0-rc2 / Mathlib, zero errors and zero warnings under -DwarningAsError=true with
+    6 stylistic warning linters disabled in Solution/Stage7Part1..2.lean and
+    Solution/Stage8Part1..2.lean, standard axioms only).
 
 review:
   status: "self-assessed"
-  reviewers:
-    - "Edwin Jongsma"
   notes: >-
     (a) Manual author audit of Challenge.lean statements, types, and hypotheses (noting that
     Challenge.lean deliberately contains 8 theorem-body sorry placeholders and 0 sorry in definitions).
