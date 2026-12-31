@@ -1,0 +1,61 @@
+# Quantum Tensor QEC Limits (`QTEQECLimits`)
+
+**Author:** Edwin Jongsma  
+**Lean Toolchain:** `leanprover/lean4:v4.35.0-rc2`  
+**Mathlib Revision:** `065356127b1dc0016f66b7283ce0ce2c4055aa55`  
+**Axioms:** `[propext, Quot.sound, Classical.choice]` (0 `sorry`, 0 `admit`, 0 `native_decide`, `-DwarningAsError=true`)
+
+A standalone Lean 4 + Mathlib formalization and companion manuscript (`paper/main.tex`) proving **8 headline theorems** under `namespace QTEQECLimits` unifying two fundamental limits of finite-dimensional quantum error correction:
+
+- **Part I — Approximate QEC, Single-Angle Rotated-Petz Recovery & Finite-$N$ Approximate Eastin–Knill (Theorems 3.1–3.4):**
+  - Elementary, zero-Bochner-integral, zero-SVD scalar Hadamard three-lines proof ($g(z) = \mathrm{Tr}(\rho^{1-z/2}\sigma^{z/2}\mathcal{N}^\dagger(\mathcal{N}(\sigma)^{-z/2}\mathcal{N}(\rho)^{z/2}))$ + projective-measurement Bhattacharyya Fuchs–van de Graaf) of the general full-rank mixed-state JRSWW–Pinsker bound yielding a **single finite rotation angle $t_0 \in \mathbb{R}$**:
+    $$\tfrac{1}{2}\,\|\mathcal{R}^{[t_0]}_{\sigma,\mathcal{N}}(\mathcal{N}(\rho)) - \rho\|_F^2 \le D(\rho\|\sigma) - D(\mathcal{N}(\rho)\|\mathcal{N}(\sigma)).$$
+  - Explicit non-commuting phase-flip witness at $\sigma = \mathrm{diag}(3/4, 1/4)$, $\rho = |+\rangle\langle+|$, $t^* = -\pi / (4 \log 3)$ proving strict rotated-Petz improvement over the unrotated ($t = 0$) Petz map: $\|\mathcal{R}^{[t^*]}(\mathcal{N}(\rho)) - \rho\|_F^2 = \tfrac{13}{16} - \tfrac{\sqrt{6}}{4} < \tfrac{13}{16} - \tfrac{\sqrt{3}}{4}$.
+  - Quantitative Bény–Oreshkov recovery-vs-leakage trade-off, unbounded multiplicative non-commuting JLMS separation, certified $N = 100$ finite-blocklength dispersion gap, and finite-$N$ $U(1)$-covariant Approximate Eastin–Knill $\Omega(1/N^2)$ complementary-channel leakage lower bound.
+- **Part II — Non-Planar BPT qLDPC Wiring Walls & Bounded-Weight Circulant Lifted-Product CSS Codes (Theorems 4.1–4.4):**
+  - Sharp non-asymptotic quadratic non-planar BPT wiring wall $k d^2 \le 320 r^4 L^2 + 4 E_{\mathrm{cross}} d^2$, single-qubit super-planar distance wall $1 \le k \implies d \le 4 r L + 2 E_{\mathrm{cross}}$, deep super-planar scaling $k \le 8 E_{\mathrm{cross}}$ and $k d \le 32 E_{\mathrm{cross}}^2$, and formal asymptotic refutation of the naive $M(r^4 L^2 + E_{\mathrm{cross}}^2)$ bound by constant-weight (`IsLDPC`) good qLDPC codes.
+  - 3D non-planar BPT bound on $\mathrm{Fin}\,L \times \mathrm{Fin}\,L \times \mathrm{Fin}\,L$, holographic RT-min-cut $\leftrightarrow$ CSS logical dimension bridge, $o(n)$ coupler impossibility phase transition, max-coupler-length trade-off $k d^2 \le 320 \max(r, R_{\mathrm{long}})^4 L^2$, and certified IBM Gross $[[144,12,12]]$ / $[[288,12,18]]$ critical coupler thresholds.
+  - Binary circulant Bivariate-Bicycle, quasi-cyclic block-circulant, and lifted-HGP CSS codes with constant-weight `IsLDPC` independent of lift size $\ell$, bounded-weight super-planar HGP theorem breaking $320 r_{\mathrm{loc}}^4 n_{\mathrm{phys}}$, and exact $\Theta(n)$ coupler-ceiling tightness $(\alpha/8) L^2 \le E_{\mathrm{cross}} \le 2 w q L^2$.
+
+---
+
+## Theorem Alignment Table
+
+| Paper Result | Lean Identifier (`QTEQECLimits.*`) | Summary & Exact Hypotheses |
+|---|---|---|
+| **Theorem 3.1** | `rotated_petz_and_strict_rotation_advantage` | CPTP rotated-Petz $\mathcal{R}^{[t]}$ (full-rank $\sigma, \mathcal{N}(\sigma)$), exact isometry recovery ($\forall t \in \mathbb{R}$), finite convex mixtures ($w_j \ge 0, \sum w_j = 1$), pure-state Frobenius–fidelity chain, and explicit $t^* = -\pi/(4\log 3)$ strict gain witness. |
+| **Theorem 3.2** | `mixed_state_jrsww_pinsker_and_beny_oreshkov` | Complementary-channel Stinespring duality, KL leakage & Bény–Oreshkov trade-off ($c_a \ge c_0 > 0, \sum c_a = 1$), dephasing witness ($q \neq 1/2$), $2\times$ & $50/9\times$ JLMS dominance, unbounded non-commuting separation, commuting rigidity, **single-angle ($\exists t_0 \in \mathbb{R}$) mixed-state JRSWW–Pinsker**, and finite-mixture corollary. |
+| **Theorem 3.3** | `finite_blocklength_dispersion_and_approx_eastin_knill` | Second-order dispersion rates ($C, V > 0, 0 < \varepsilon < 1/2, N \ge 1$), holographic erasure thresholds ($0 < p_e < 1/2, \mathrm{cutSize} \ge 1, \mathrm{bondDim} \ge 2$), certified $N = 100$ gap, finite-$N$ $U(1)$-covariant Approximate Eastin–Knill ($\Omega(1/N^2)$ leakage bound), and Heisenberg-vs-SQL separation. |
+| **Theorem 3.4** | `aqec_grand_synthesis` | Part I Grand Synthesis unifying full-rank Pinsker–Klein rigidity, $N$-copy coherence invariance, single-angle mixed-state JRSWW–Pinsker, strict rotated-Petz witness, Bény–Oreshkov trade-off, certified $N = 100$ gap, and finite-$N$ Approximate Eastin–Knill. |
+| **Theorem 4.1** | `nonplanar_bpt_quadratic_walls` | Sharp quadratic non-planar BPT wall $k d^2 \le 320 r^4 L^2 + 4 E_{\mathrm{cross}} d^2$, single-qubit distance wall $d \le 4 r L + 2 E_{\mathrm{cross}}$, deep super-planar scaling ($k \le 8 E_{\mathrm{cross}}$, $k d \le 32 E_{\mathrm{cross}}^2$), and asymptotic refutation of naive $M(r^4 L^2 + E_{\mathrm{cross}}^2)$ by `IsLDPC` good qLDPC codes. |
+| **Theorem 4.2** | `nonplanar_3d_rt_bridge_and_coupler_phase_transition` | 2D planar/non-planar BPT limits, 3D non-planar BPT ($s^3 < d, s+r \le 2L$), holographic RT-min-cut $\leftrightarrow$ CSS logical dimension bridge, $o(n)$ coupler impossibility phase transition, max-coupler-length trade-off, critical coupler fraction equivalence, coupler-efficiency ceiling ($d \le L$), and IBM Gross $[[144,12,12]]$/$[[288,12,18]]$ thresholds. |
+| **Theorem 4.3** | `circulant_lifted_product_ldpc_and_coupler_tightness` | Binary circulant BB, quasi-cyclic block-circulant, and lifted-HGP CSS codes with constant-weight `IsLDPC`, bounded-weight super-planar HGP theorem, universal $E_{\mathrm{cross}} \le 2 w q L^2$ upper bound, and exact $\Theta(n)$ coupler-ceiling tightness. |
+| **Theorem 4.4** | `nonplanar_qldpc_grand_synthesis` | Part II Grand Synthesis unifying the non-planar BPT wiring walls, circulant lifted-product `IsLDPC` CSS codes, $\Theta(n)$ coupler-ceiling tightness, max-coupler-length trade-off, and IBM Gross benchmarks. |
+
+---
+
+## Repository Structure
+
+- `Challenge.lean` — Public definitions, structures, and the 8 theorem statements (8 deliberate theorem-body `sorry` placeholders; 0 `sorry` in definitions).
+- `Solution.lean` — Public theorem proofs importing `Solution.Defs`, `Solution.Stage7Part2`, and `Solution.Stage8Part2` (0 `sorry`, `-DwarningAsError=true`).
+- `Solution/Defs.lean`, `Solution/Stage7Part1.lean`, `Solution/Stage7Part2.lean`, `Solution/Stage8Part1.lean`, `Solution/Stage8Part2.lean` — Modular proof submodules (each well within Palomar's 10,000-line per-file limit).
+- `comparator.json` — Palomar Registry comparator configuration (`enable_nanoda: true`, 8 theorem names, 110 `def`/`abbrev` names, strictly excluding `structure` declarations).
+- `formalization.yaml` — Palomar v0.4 metadata and literature alignment.
+- `scripts/verify_qec_limits_benchmarks.py` — Independent Python/NumPy/SciPy numerical verification script reproducing every concrete constant, random full-rank $2\times 2$ and $3\times 3$ JRSWW–Pinsker trial, $N=100$ gap, circulant BB CSS orthogonality, and IBM Gross threshold.
+- `paper/main.tex`, `paper/main.pdf`, `paper/quantum-tensor-qec-limits-palomar_arxiv.tar.gz`, `paper/anc/` — Companion arXiv manuscript and clean-room ancillary bundle.
+
+---
+
+## Honest Scope & Limitations
+
+- All Lean theorems operate over finite-dimensional complex matrices (`Matrix n n ℂ` with `[Fintype n]`) and finite binary CSS codes (`CSSCode n mx mz` over `ZMod 2`). Infinite-dimensional von Neumann algebras, Tomita–Takesaki modular theory, and asymptotic fault-tolerant decoding thresholds are outside the scope of this formalization.
+- In `Solution/Stage7Part1..2.lean` and `Solution/Stage8Part1..2.lean`, six stylistic warning linters (`unusedVariables`, `deprecated`, `unusedSimpArgs`, `unusedTactic`, `unnecessarySeqFocus`, `unreachableTactic`) are disabled locally; all files compile with `-DwarningAsError=true`, zero `sorry`, and only standard axioms `[propext, Quot.sound, Classical.choice]`.
+- Wider literature priority beyond the explicitly cited references is unknown and not claimed. This repository is self-assessed by the author with automated local checks; no independent human peer refereeing has occurred.
+
+---
+
+## Independent Numerical Verification
+
+```bash
+python3 scripts/verify_qec_limits_benchmarks.py
+```

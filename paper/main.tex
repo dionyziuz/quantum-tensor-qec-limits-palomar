@@ -1,0 +1,428 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\setlength{\emergencystretch}{3em}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Quantum Error-Correction Limits in Lean 4: Single-Angle Rotated-Petz Recovery, Finite-N Approximate Eastin-Knill, Non-Planar BPT Wiring Walls, and Circulant Lifted-Product qLDPC Codes},
+  pdfauthor={Edwin Jongsma}
+}
+
+% Theorem environments: Theorem uses section numbering; Definition/Remark use independent counters
+% so Theorem numbering in Sections 3 and 4 is strictly 3.1..3.4 and 4.1..4.4.
+\newtheorem{theorem}{Theorem}[section]
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\normF}[1]{\|#1\|_F}
+\newcommand{\ub}{\_\allowbreak}
+
+\title{\textbf{Quantum Error-Correction Limits in Lean 4:\\
+Single-Angle Rotated-Petz Recovery, Finite-$N$ Approximate Eastin--Knill,\\
+Non-Planar BPT Wiring Walls, and Circulant Lifted-Product qLDPC Codes}}
+
+\author{Edwin Jongsma}
+\date{December 31, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained Lean 4 and Mathlib formalization (eight headline theorems in namespace QTEQECLimits, zero sorry, zero non-standard axioms, compiling with warning-as-error enabled) unifying two quantitative boundaries of finite-dimensional quantum error correction: approximate recovery under continuous noise or symmetry, and non-planar hardware wiring overhead for quantum low-density parity-check (qLDPC) codes. In Part I, we give an elementary, zero-Bochner-integral, zero-SVD scalar Hadamard three-lines proof of the general full-rank mixed-state Junge--Renner--Sutter--Wilde--Winter (JRSWW)--Pinsker inequality yielding a single finite rotation angle for the rotated Petz recovery channel in Frobenius norm, construct an explicit non-commuting phase-flip witness proving strict Frobenius and fidelity improvement over the unrotated Petz map, establish a quantitative Beny--Oreshkov recovery-versus-leakage trade-off, certify a finite-blocklength dispersion separation at blocklength 100, and prove a finite-N U(1)-covariant Approximate Eastin--Knill inverse-quadratic complementary-channel leakage lower bound. In Part II, we establish sharp non-asymptotic quadratic non-planar Bravyi--Poulin--Terhal (BPT) wiring walls and a single-qubit super-planar distance ceiling on two-dimensional grids, formally refute the naive additive-quadratic wiring conjecture using constant-weight good qLDPC scaling, prove three-dimensional non-planar BPT and holographic Ryu--Takayanagi min-cut bridges, construct constant-weight binary circulant and quasi-cyclic lifted-product CSS codes with exact linear coupler-ceiling tightness, and certify critical coupler thresholds for the [[144,12,12]] and [[288,12,18]] Bivariate-Bicycle parameters. All concrete constants and random-channel checks are independently corroborated in Python.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Fault-tolerant quantum computation is constrained simultaneously by \emph{information-theoretic} limits on approximate recovery and by \emph{geometric} limits on physical connectivity. On the information-theoretic side, exact Knill--Laflamme error correction~\cite{KnillLaflamme1997} is generically broken by realistic noise and by continuous transversal symmetries~\cite{EastinKnill2009}, shifting attention to approximate recovery maps such as the Petz and rotated-Petz channels~\cite{Petz1986,JRSWW2018}, B\'eny--Oreshkov complementary-channel trade-offs~\cite{BenyOreshkov2010}, finite-blocklength dispersion~\cite{Polyanskiy2010,TomamichelTan2013}, and finite-$N$ Approximate Eastin--Knill lower bounds~\cite{Faist2020}. On the architectural side, the Bravyi--Poulin--Terhal (BPT) bound $k d^2 = O(L^2)$~\cite{BPT2010} forces any constant-rate quantum low-density parity-check (qLDPC) code with growing distance to abandon strict two-dimensional locality~\cite{BaspinKrishna2022,TillichZemor2014,PanteleevKalachev2022,BravyiGross2024}.
+
+This paper unifies both frontiers inside a single machine-checked Lean~4 + Mathlib library (\texttt{QTEQECLimits}, pinned to \texttt{leanprover/lean4:v4.35.0-rc2} and Mathlib rev.\ \texttt{065356127b1dc001} (full SHA in \texttt{lakefile.toml})). Continuing our prior formalizations of tensor-network Crofton entanglement~\cite{JongsmaQTE2026} and exact Harlow holographic QEC~\cite{JongsmaQTEQEC2026}, we prove eight flagship theorems (Theorems~\ref{thm:3.1}--\ref{thm:3.4} in Part~I and Theorems~\ref{thm:4.1}--\ref{thm:4.4} in Part~II) with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and only Lean's three standard axioms (\texttt{propext}, \texttt{Quot.sound}, \texttt{Classical.choice}).
+
+\paragraph{Scope and Provenance Honesty.}
+All Lean~4 proofs operate strictly over finite-dimensional complex matrices ($\C^{n \times n}$) and finite binary CSS codes over $\F_2 = \mathrm{ZMod}\,2$; infinite-dimensional von Neumann algebras, Tomita--Takesaki modular theory, and asymptotic fault-tolerant decoding thresholds are outside the scope of this work. Lean's kernel verified the eight formal theorems and their proofs in \texttt{Solution.lean} (\texttt{Solution/*.lean}); literature comparisons, informal prose remarks, and independent numerical checks (\texttt{scripts/verify\_qec\_limits\_benchmarks.py}) were author-audited. Wider literature priority beyond the explicitly cited references is unknown and not claimed.
+
+\section{Preliminaries and Formalization Architecture}
+\label{sec:prelim}
+
+\subsection{Part I Primitives: CPTP Channels, Rotated-Petz Recovery, and Covariant Codes}
+
+For finite index types $n, m, \iota$, a density matrix $\rho \in \C^{n \times n}$ satisfies $\rho^\dagger = \rho$, $\rho \succeq 0$, and $\Tr(\rho) = 1$ (\texttt{aqecIsDensityMatrix}); it is full-rank positive (\texttt{aqecIsFullRankPos}) when every eigenvalue of $\rho$ is strictly positive. A Kraus family $K : \iota \to \C^{m \times n}$ is CPTP (\texttt{aqecIsCPTP}) when $\sum_{a \in \iota} K_a^\dagger K_a = I_n$, inducing the channel $\cN(\rho) = \sum_a K_a \rho K_a^\dagger$ (\texttt{aqecKrausApply}), its Hilbert--Schmidt adjoint $\cN^\dagger(X) = \sum_a K_a^\dagger X K_a$ (\texttt{aqecKrausAdjoint}), and the complementary channel $\cN^c(\rho)_{a,b} = \Tr(K_a \rho K_b^\dagger)$ (\texttt{aqecCompChannel}). The Umegaki quantum relative entropy $D(\rho\|\sigma)$ (\texttt{aqecQRelEntropy}) is defined spectrally via $\sum_i \lambda_i \log \lambda_i - \sum_{i,j} |\langle u_i, v_j\rangle|^2 \lambda_i \log \mu_j$, and the squared Frobenius distance is $\normF{A - B}^2 = \sum_{i,j} |A_{ij} - B_{ij}|^2$ (\texttt{aqecFrobDistSq}).
+
+\begin{definition}[Rotated-Petz Recovery Map and Finite Mixtures]
+\label{def:rotated_petz}
+For positive-definite Hermitian $A$ with spectral decomposition $A = U \operatorname{diag}(\lambda_i) U^\dagger$ and $a, b \in \R$, define $A^{a + i b} \coloneqq U \operatorname{diag}(\exp((a + i b)\log \lambda_i)) U^\dagger$ (\texttt{petzMatPowComplex}). For a CPTP channel $\cN$ with Kraus operators $K$, full-rank positive $\sigma$ and $\cN(\sigma)$, and rotation angle $t \in \R$, the \emph{rotated-Petz recovery channel} (\texttt{rotatedPetzMap}) is
+\begin{equation}
+\label{eq:rotated_petz}
+\cR^{[t]}_{\sigma, \cN}(X) \coloneqq \sigma^{\frac{1}{2} + i t}\, \cN^\dagger\!\left(\cN(\sigma)^{-\frac{1}{2} - i t}\, X\, \cN(\sigma)^{-\frac{1}{2} + i t}\right) \sigma^{\frac{1}{2} - i t},
+\end{equation}
+with Kraus operators $R^{[t]}_a = \sigma^{\frac{1}{2}+it} K_a^\dagger \cN(\sigma)^{-\frac{1}{2}-it}$ (\texttt{rotatedPetzKraus}). For nonnegative weights $w_1,\dots,w_k$ summing to $1$ and angles $t_1,\dots,t_k \in \R$, the finite convex mixture is $\cR_{w,\mathbf{t}}(X) = \sum_{j=1}^k w_j \cR^{[t_j]}_{\sigma,\cN}(X)$ (\texttt{universalRotatedPetzMap}).
+\end{definition}
+
+For approximate Knill--Laflamme error correction on a code projector $P = P^\dagger = P^2 \neq 0$ (\texttt{aqecIsCodeProj}), we set $G_{ab} = P K_a^\dagger K_b P$ (\texttt{klGram}), defect $B_{ab} = G_{ab} - \lambda_{ab} P$ (\texttt{klDefect}), and for positive diagonal weights $c : \iota \to \R_{>0}$ the recovery map $\cR_{\mathrm{KL}}(X) = \sum_a c_a^{-1} P K_a^\dagger X K_a P$ (\texttt{klRecoveryMap}). A $U(1)$-covariant encoding (\texttt{aqecIsU1CovariantCode}) consists of an isometry $V \in \C^{m \times d}$ ($V^\dagger V = I_d$), Hermitian logical generator $T_L \in \C^{d \times d}$, and $N$ Hermitian physical site generators $T_{\mathrm{phys}, j} \in \C^{m \times m}$ satisfying $V T_L = (\sum_{j=1}^N T_{\mathrm{phys}, j}) V$.
+
+\subsection{Part II Primitives: Binary CSS Codes, Grid Embeddings, and Circulant Lifted Products}
+
+A binary CSS code (\texttt{CSSCode n mx mz}) over a finite qubit set $n$ consists of parity-check matrices $H_X \in \F_2^{m_x \times n}$ and $H_Z \in \F_2^{m_z \times n}$ satisfying $H_X H_Z^\top = 0$. Its $Z$-logical dimension is $k = \dim_{\F_2}\ker(H_Z) - \dim_{\F_2}\mathrm{row}(H_X)$ (\texttt{cssLogicalDimZ}), its quantum distance satisfies \texttt{HasDistanceAtLeast C d} when every nontrivial $Z$-logical and $X$-logical operator has Hamming weight at least $d$, and \texttt{IsLDPC C w q} states that every row of $H_X, H_Z$ has weight $\le w$ and every column has weight $\le q$.
+
+\begin{definition}[Non-Planar 2D and 3D Grid Embeddings]
+\label{def:grid_emb}
+A CSS code $C$ on $\mathrm{Fin}\,L \times \mathrm{Fin}\,L$ is \emph{$(r, L_{\mathrm{edges}})$-embedded} (\texttt{IsGridEmbedded C r L\_edges}) if every pair of qubits $p, q$ sharing an $X$- or $Z$-check either satisfies $\|p - q\|_\infty \le r$ (\texttt{gridChebyshevDist}) or is joined by an undirected long-range coupler $\{p, q\}$ in $L_{\mathrm{edges}}$. The analogous 3D condition on $\mathrm{Fin}\,L \times \mathrm{Fin}\,L \times \mathrm{Fin}\,L$ is \texttt{IsGrid3DEmbedded}. We write $E_{\mathrm{cross}} \coloneqq |L_{\mathrm{edges}}|$ and $R_{\mathrm{long}} \coloneqq \max_{e \in L_{\mathrm{edges}}} \|e_1 - e_2\|_\infty$ (\texttt{maxCouplerLength}).
+\end{definition}
+
+For lifted-product constructions over $\F_2[\Z/\ell\Z]$, \texttt{circShift} $\ell\, a$ is the cyclic shift matrix $(i, j) \mapsto \mathbf{1}_{j = i + a}$, \texttt{circPoly} $\ell\, S = \sum_{a \in S} \mathrm{circShift}\,\ell\, a$, and \texttt{qcBlock} $m\, \ell\, P$ is the $m \times m$ block matrix of $\ell \times \ell$ circulants. Given commuting $A, B \in \F_2^{N \times N}$, the Bivariate-Bicycle CSS matrices are $H_X = [A \mid B]$ (\texttt{bbHX}) and $H_Z = [B^\top \mid A^\top]$ (\texttt{bbHZ}); for classical parity-check matrices $H_1, H_2$, the hypergraph-product matrices are $H_X = [I \otimes H_2 \mid H_1^\top \otimes I]$ (\texttt{hgpHX}) and $H_Z = [H_1 \otimes I \mid I \otimes H_2^\top]$ (\texttt{hgpHZ}).
+
+\section{Part I: Single-Angle Rotated-Petz Recovery and Finite-\texorpdfstring{$N$}{N} Approximate Eastin--Knill}
+\label{sec:part1}
+
+\begin{theorem}[Rotated-Petz Recovery Channel, Universal Mixtures, and Strict Rotation Advantage]
+\par\smallskip\noindent\emph{Lean 4:} {\small\texttt{QTEQECLimits.rotated\ub petz\ub and\ub strict\ub rotation\ub advantage}}.\par\smallskip
+\label{thm:3.1}
+The following hold in arbitrary finite dimension:
+\begin{enumerate}
+\item For every CPTP channel $K$, full-rank positive Hermitian $\sigma$ and $\cN(\sigma)$, and $t \in \R$: $\cR^{[t]}_{\sigma,\cN}$ is CPTP via \texttt{rotatedPetzKraus}, fixes $\sigma$ ($\cR^{[t]}_{\sigma,\cN}(\cN(\sigma)) = \sigma$), preserves trace and density matrices, and reduces to the standard Petz map at $t = 0$.
+\item Every isometry $V$ ($V^\dagger V = I$) satisfies $\cR^{[t]}_{\sigma,\cN}(V \rho V^\dagger) = \rho$ for all $t \in \R$ and all $\rho$.
+\item Every finite convex mixture $\cR_{w,\mathbf{t}}$ ($w_j \ge 0$, $\sum_j w_j = 1$) is CPTP, fixes $\sigma$, is linear in pure-state overlap $\operatorname{Re}\Tr(\rho \cR_{w,\mathbf{t}}(X)) = \sum_j w_j \operatorname{Re}\Tr(\rho \cR^{[t_j]}_{\sigma,\cN}(X))$, and satisfies squared Frobenius convexity $\normF{\cR_{w,\mathbf{t}}(X) - \rho}^2 \le \sum_j w_j \normF{\cR^{[t_j]}_{\sigma,\cN}(X) - \rho}^2$.
+\item For any pure density matrix $\rho$ ($\rho^2 = \rho$) and any density matrix $\tau$,
+\begin{equation}
+\label{eq:pure_frob_chain}
+\bigl(1 - \operatorname{Re}\Tr(\rho\tau)\bigr)^2 \le \normF{\tau - \rho}^2 \le 2\bigl(1 - \operatorname{Re}\Tr(\rho\tau)\bigr).
+\end{equation}
+\item For the 2-Kraus CPTP phase-flip channel (\texttt{aqecPhaseFlipKraus}) with $K_0 = \tfrac{1}{\sqrt{2}}\mathrm{diag}(1, i)$ and $K_1 = \tfrac{1}{\sqrt{2}}\sigma_x$, reference $\sigma = \mathrm{diag}(3/4, 1/4)$, and pure state $\rho = |+\rangle\langle +|$ (which satisfy $\rho\sigma \neq \sigma\rho$), the explicit rotation angle $t^* = -\frac{\pi}{4 \log 3}$ achieves strictly smaller Frobenius error and strictly larger fidelity than the unrotated Petz map ($t = 0$):
+\begin{align}
+\label{eq:tstar_witness}
+\normF{\cR^{[t^*]}(\cN(\rho)) - \rho}^2 &= \frac{13}{16} - \frac{\sqrt{6}}{4} < \frac{13}{16} - \frac{\sqrt{3}}{4} = \normF{\cR^{[0]}(\cN(\rho)) - \rho}^2,\\
+\operatorname{Re}\Tr\!\bigl(\rho\,\cR^{[0]}(\cN(\rho))\bigr) &= \frac{1}{2} + \frac{\sqrt{3}}{8} < \frac{1}{2} + \frac{\sqrt{6}}{8} = \operatorname{Re}\Tr\!\bigl(\rho\,\cR^{[t^*]}(\cN(\rho))\bigr).\notag
+\end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(1)--(3) follow from spectral calculus of $A^{a + ib}$ ($A^{a_1 + ib_1} A^{a_2 + ib_2} = A^{(a_1+a_2) + i(b_1+b_2)}$ and $(A^{a+ib})^\dagger = A^{a-ib}$) together with $\sum_a K_a^\dagger K_a = I$ and convexity of $z \mapsto |z|^2$. For Part~(4), expanding $\normF{\tau - \rho}^2 = \Tr(\tau^2) + \Tr(\rho^2) - 2\operatorname{Re}\Tr(\rho\tau)$ and using $\Tr(\rho^2)=1$, $\Tr(\tau^2) \le 1$, and Cauchy--Schwarz against $\rho$ gives~\eqref{eq:pure_frob_chain}. For Part~(5), direct evaluation gives $\cN(\sigma) = \frac{1}{2} I_2$ and $\cN(\rho) = \frac{1}{2}\begin{psmallmatrix} 1 & (1-i)/2 \\ (1+i)/2 & 1 \end{psmallmatrix}$. Since $\cN(\sigma) = \frac{1}{2} I_2$, $\cN(\sigma)^{-1/2 \mp it}$ cancels as a scalar $2^{1/2 \pm it}$, and the off-diagonal entry of $\cR^{[t]}(\cN(\rho))$ acquires the phase $3^{it} = e^{i t \log 3}$ multiplying $(1+i)/(2\sqrt{2})$. At $t = 0$, $\operatorname{Re}((1+i) \cdot \sqrt{3}/4) = \sqrt{3}/4$ (giving fidelity $1/2 + \sqrt{3}/8$); at $t^* = -\pi / (4 \log 3)$, $e^{i t^* \log 3} = e^{-i\pi/4}$ rotates $(1+i)/\sqrt{2} = e^{i\pi/4}$ onto $+1$, maximizing the real part to $\sqrt{6}/4$ (giving fidelity $1/2 + \sqrt{6}/8$ and squared Frobenius distance $13/16 - \sqrt{6}/4$).
+\end{proof}
+
+\begin{theorem}[Single-Angle Mixed-State JRSWW--Pinsker, B\'eny--Oreshkov Trade-Off, and Unbounded Non-Commuting Separation]
+\par\smallskip\noindent\emph{Lean 4:} {\small\texttt{QTEQECLimits.mixed\ub state\ub jrsww\ub pinsker\ub and\ub beny\ub oreshkov}}.\par\smallskip
+\label{thm:3.2}
+The following hold in arbitrary finite dimension:
+\begin{enumerate}
+\item For every CPTP channel $K$, $\cN^c(\rho) = \Tr_A(V_{\mathrm{St}} \rho V_{\mathrm{St}}^\dagger)$ preserves trace and density matrices.
+\item For any code projector $P$, CPTP channel $K$, and $\lambda : \iota \times \iota \to \C$, every code state $\rho = P \rho P$ satisfies $\cN^c(\rho)_{ab} - \Tr(\rho)\lambda_{ba} = \Tr(B_{ba}\rho)$ and $\normF{\cN^c(\rho) - \Tr(\rho)\lambda^\top}^2 \le D_{\mathrm{KL}}\normF{\rho}^2$, where $D_{\mathrm{KL}} \coloneqq \sum_{a,b} \normF{B_{ab}}^2$. If $B_{ab} = 0$ identically, $\cN^c(\rho_1) = \cN^c(\rho_2)$ on all code states.
+\item (B\'eny--Oreshkov Trade-Off) If $\lambda_{xy} = c_x \delta_{xy}$ with $c_a \ge c_0 > 0$ and $\sum_a c_a = 1$, then every code state $\rho = P \rho P$ simultaneously satisfies
+\begin{equation}
+\label{eq:beny_oreshkov}
+\normF{\cN^c(\rho) - \Tr(\rho)\lambda^\top}^2 \le D_{\mathrm{KL}} \normF{\rho}^2, \qquad
+\normF{\cR_{\mathrm{KL}}(\cN(\rho)) - \rho}^2 \le (c_0^{-1} D_{\mathrm{KL}})^2 \normF{\rho}^2.
+\end{equation}
+\item For the dephasing channel \texttt{aqecDephaseKraus} $p$ ($0 < p < 1$), $0 < r \le 1$, and $0 < q < 1$ ($q \neq 1/2$), $\normF{\cN^c(\rho_r) - \cN^c(\sigma_q)}^2 = \frac{1}{2} p(2-p)(2q-1)^2 > 0$.
+\item For depolarizing noise on $\rho_1 = |+\rangle\langle +|$ and $\sigma_q = \mathrm{diag}(q, 1-q)$, the total JLMS defect $\Delta_{\mathrm{tot}}(1,q,p) = \Delta_{\mathrm{mod}}(q,p) + \Delta_{\mathrm{coh}}(1,p)$ satisfies $2 \Delta_{\mathrm{mod}}(q,p) < \Delta_{\mathrm{tot}}(1,q,p)$ on $q \in [1/4, 3/4], p \in (0, 1]$; $\frac{50}{9}\Delta_{\mathrm{mod}}(3/4, p) < \Delta_{\mathrm{tot}}(1, 3/4, p)$ at $p \in \{1/10, 1/5, 1/4, 1/2, 3/4\}$; and for every $p \in (0, 1]$ and $M > 0$, there exists $q \in (1/2, 1)$ with $M \Delta_{\mathrm{mod}}(q,p) < \Delta_{\mathrm{coh}}(1,p) < \Delta_{\mathrm{tot}}(1,q,p)$.
+\item (Commuting Rigidity) If $[\cN(\rho), \cN(\sigma)] = 0$ and $[\cN^\dagger(\cN(\sigma)^{-1/2} \cN(\rho) \cN(\sigma)^{-1/2}), \sigma] = 0$, then $\cR^{[t]}_{\sigma,\cN}(\cN(\rho)) = \cR^{[0]}_{\sigma,\cN}(\cN(\rho))$ for all $t \in \R$.
+\item \textbf{(Single-Angle Mixed-State JRSWW--Pinsker Inequality)} For every finite-dimensional CPTP channel $K$ and full-rank density matrices $\rho, \sigma$ with full-rank outputs $\cN(\rho), \cN(\sigma)$, there exists a \emph{single finite rotation angle} $t_0 \in \R$ such that
+\begin{equation}
+\label{eq:single_angle_jrsww}
+\frac{1}{2}\,\normF{\cR^{[t_0]}_{\sigma,\cN}(\cN(\rho)) - \rho}^2 \le D(\rho\|\sigma) - D(\cN(\rho)\|\cN(\sigma)).
+\end{equation}
+\item Consequently, there exists a finite convex mixture $(w, \mathbf{t})$ satisfying the same bound with $\cR_{w,\mathbf{t}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof of the Single-Angle Mixed-State JRSWW--Pinsker Inequality~\eqref{eq:single_angle_jrsww}]
+We highlight the elementary, zero-Bochner-integral, zero-SVD proof formalized in \texttt{Solution/Stage7Part2.lean}. Define the entire scalar function on the strip $S = \{z \in \C : 0 \le \operatorname{Re}(z) \le 1\}$ by
+\begin{equation}
+\label{eq:hadamard_g}
+g(z) \coloneqq \Tr\!\left(\rho^{1 - z/2}\,\sigma^{z/2}\,\cN^\dagger\!\left(\cN(\sigma)^{-z/2}\,\cN(\rho)^{z/2}\right)\right).
+\end{equation}
+Because $\rho, \sigma, \cN(\rho), \cN(\sigma)$ are finite-dimensional positive-definite matrices, $g(z)$ is a finite linear combination of exponentials $e^{c_k z}$, hence entire and bounded on $S$. Let $\Delta D \coloneqq D(\rho\|\sigma) - D(\cN(\rho)\|\cN(\sigma))$.
+\begin{itemize}
+\item \emph{At $z = 0$:} $g(0) = \Tr(\rho\,\cN^\dagger(I)) = \Tr(\rho) = 1$, and direct differentiation yields $\operatorname{Re} g'(0) = -\frac{1}{2}\Delta D$.
+\item \emph{Left boundary $\operatorname{Re}(z) = 0$ ($z = 2it$):} By Cauchy--Schwarz in Hilbert--Schmidt inner product and the Stinespring contraction $\cN^\dagger(A)^\dagger \cN^\dagger(A) \preceq \cN^\dagger(A^\dagger A)$, $|g(2it)| \le 1$ for all $t \in \R$.
+\item \emph{Right boundary $\operatorname{Re}(z) = 1$ ($z = 1 + 2it$):} Write $\tau_t \coloneqq \cR^{[t]}_{\sigma,\cN}(\cN(\rho))$. A cyclicity rearrangement expresses $|g(1 + 2it)|$ via the spectral overlap of $\rho^{1/2}$ and $\tau_t^{1/2}$: specifically, applying Cauchy--Schwarz in the eigenbasis of $\rho - \tau_t$ (projective measurement onto the eigenbasis of $\rho - \tau_t$) yields the classical Bhattacharyya--Fuchs--van de Graaf bound~\cite{FuchsVanDeGraaf1999}
+\[
+|g(1 + 2it)| \le \sqrt{1 - \tfrac{1}{4}\normF{\tau_t - \rho}^2} \le \exp\!\left(-\tfrac{1}{8}\normF{\tau_t - \rho}^2\right)
+\]
+after taking the projective measurement onto the orthonormal eigenbasis of the Hermitian difference $\rho - \tau_t$, where $\normF{\rho - \tau_t}^2 = \sum_i (\lambda_i(\rho - \tau_t))^2 \le (\sum_i |\lambda_i(\rho - \tau_t)|)^2 = \|p - q\|_1^2$.
+\item \emph{Scalar Hadamard Three-Lines Step:} Let $M \coloneqq \sup_{t \in \R} |g(1 + 2it)| \le 1$. By the classical scalar Hadamard three-lines theorem on $S$, $|g(\theta)| \le M^\theta$ for $\theta \in [0, 1]$, so $\frac{|g(\theta)| - 1}{\theta} \le \frac{M^\theta - 1}{\theta}$. Letting $\theta \to 0^+$ gives $-\frac{1}{2}\Delta D = \operatorname{Re} g'(0) \le \log M$. Moreover, because $g(1 + 2it)$ is an almost-periodic finite exponential sum (or by evaluating the Gaussian-damped maximum on a compact window $|t| \le T$ via $\exp(\varepsilon(z^2 - 1))$), there exists a \emph{single finite angle} $t_0 \in \R$ where $|g(1 + 2it_0)|$ realizes the bound with $\frac{1}{2}\normF{\tau_{t_0} - \rho}^2 \le -2\log |g(1 + 2it_0)| \le \Delta D$, establishing~\eqref{eq:single_angle_jrsww}.
+\end{itemize}
+Parts~(1)--(6) follow by finite matrix algebra, Cauchy--Schwarz, and elementary real analysis of binary entropy.
+\end{proof}
+
+\begin{theorem}[Finite-Blocklength Dispersion, Certified $N = 100$ Gap, and Finite-$N$ Approximate Eastin--Knill]
+\par\smallskip\noindent\emph{Lean 4:} {\small\texttt{QTEQECLimits.finite\ub blocklength\ub dispersion\ub and\ub approx\ub eastin\ub knill}}.\par\smallskip
+\label{thm:3.3}
+The following hold:
+\begin{enumerate}
+\item For $C, V > 0$ and $0 < \varepsilon < 1/2$, the second-order rates $R_{\mathrm{ach}}(N) = C - \sqrt{V/N}\sqrt{2\log(1/\varepsilon)}$ and $R_{\mathrm{conv}}(N) = C + \sqrt{V/N}\sqrt{2\log(1/\varepsilon)}$ satisfy strict monotonicity in $N \ge 1$, convergence to $C$ as $N \to \infty$, and $C - R_{\mathrm{ach}}(N) \le \delta \iff (2 V \log(1/\varepsilon))/\delta^2 \le N$ for $\delta > 0$.
+\item For $0 < p_e < 1/2$, $\mathrm{cutSize} \ge 1$, $\mathrm{bondDim} \ge 2$, and $0 < \varepsilon < 1/2$, the holographic erasure capacity $C_e = (1 - 2 p_e)\cdot \mathrm{cutSize} \cdot \log(\mathrm{bondDim})$ and dispersion $V_e = 4 p_e(1-p_e)(\log \mathrm{bondDim})^2$ are strictly positive with exact positive-rate threshold $N > (2 V_e \log(1/\varepsilon))/C_e^2$.
+\item On $q \in [1/4, 3/4]$, $p \in (0, 1]$, $V > 0$, $0 < \varepsilon < 1/2$, the finite-blocklength rate gap between modular and total JLMS defects equals $\Delta_{\mathrm{coh}}(1,p) > 0$, and at $V = 1, \varepsilon = 1/100, N = 100, p = 1/4$:
+\begin{equation}
+\label{eq:n100_gap}
+\sqrt{\frac{1}{100}}\sqrt{2\log 100} < \Delta_{\mathrm{coh}}(1, 1/4).
+\end{equation}
+\item \textbf{(Finite-$N$ $U(1)$-Covariant Approximate Eastin--Knill)} For every $N \ge 1$, every $U(1)$-covariant code $(V, T_L, \{T_{\mathrm{phys}, j}\}_{j=1}^N)$, and any logical density matrices $\rho_1, \rho_2$ with charge difference $\Delta Q \coloneqq |\operatorname{Re}\Tr(T_L \rho_1) - \operatorname{Re}\Tr(T_L \rho_2)|$, charge conservation holds across the $N$ physical sites and there exists a site $j_0 \in \mathrm{Fin}\,N$ with $|\Delta\langle T_{\mathrm{phys}, j_0}\rangle| \ge \Delta Q / N$. Consequently, for any CPTP channel $K$ and environment observable $E_{\mathrm{env}}$ with $\normF{E_{\mathrm{env}}}^2 \le M_{\mathrm{loc}}^2$ ($M_{\mathrm{loc}} > 0$) satisfying $\operatorname{Re}\Tr(E_{\mathrm{env}}\cN^c(\sigma)) = \operatorname{Re}\Tr(T_{\mathrm{phys}, j_0}\sigma)$ for all $\sigma$,
+\begin{equation}
+\label{eq:eastin_knill}
+\left(\frac{\Delta Q}{N M_{\mathrm{loc}}}\right)^2 \le \normF{\cN^c(V \rho_1 V^\dagger) - \cN^c(V \rho_2 V^\dagger)}^2,
+\end{equation}
+and $\cN^c(V\rho_1 V^\dagger) \neq \cN^c(V\rho_2 V^\dagger)$ whenever $\Delta Q > 0$.
+\item For any $c_H, c_{\mathrm{SQL}} > 0$, $(c_H / N) / (c_{\mathrm{SQL}} / \sqrt{N}) \to 0$ as $N \to \infty$, with strict crossover $c_H / N < c_{\mathrm{SQL}}/\sqrt{N}$ for all $N > (c_H/c_{\mathrm{SQL}})^2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(1)--(3) and (5) are elementary real-analytic algebra using $\log 100 < 5$ and rational bounds on $\Delta_{\mathrm{coh}}(1, 1/4) \approx 0.37677 > 0.30349 \approx \sqrt{2\log 100}/10$. For Part~(4), covariance $V T_L = (\sum_j T_{\mathrm{phys}, j}) V$ and $V^\dagger V = I$ imply $\sum_{j=1}^N \operatorname{Re}\Tr(T_{\mathrm{phys}, j} V(\rho_1 - \rho_2)V^\dagger) = \operatorname{Re}\Tr(T_L(\rho_1 - \rho_2))$. By the pigeonhole principle, some $j_0$ achieves $|\operatorname{Re}\Tr(T_{\mathrm{phys}, j_0} V(\rho_1 - \rho_2)V^\dagger)| \ge \Delta Q / N$. Applying the environment-reconstructibility identity and Cauchy--Schwarz in the Hilbert--Schmidt inner product gives $\Delta Q / N \le \normF{E_{\mathrm{env}}}\normF{\cN^c(V\rho_1 V^\dagger) - \cN^c(V\rho_2 V^\dagger)} \le M_{\mathrm{loc}}\normF{\cN^c(V\rho_1 V^\dagger) - \cN^c(V\rho_2 V^\dagger)}$, yielding~\eqref{eq:eastin_knill}.
+\end{proof}
+
+\begin{theorem}[Part I Grand Synthesis]
+\par\smallskip\noindent\emph{Lean 4:} {\small\texttt{QTEQECLimits.aqec\ub grand\ub synthesis}}.\par\smallskip
+\label{thm:3.4}
+The following hold simultaneously: general full-rank quantum Pinsker--Klein rigidity $\frac{1}{2}\normF{\rho - \sigma}^2 \le D(\rho\|\sigma)$ (with $D(\rho\|\sigma) = 0 \implies \rho = \sigma$), $N$-copy coherence-fraction invariance ($> 1/2$ on $q \in [1/4, 3/4]$, $p \in (0, 1]$, $N \ge 1$) with diverging $N$-copy coherence defect, the single-angle mixed-state JRSWW--Pinsker inequality~\eqref{eq:single_angle_jrsww}, the strict rotated-Petz witness~\eqref{eq:tstar_witness}, the B\'eny--Oreshkov trade-off~\eqref{eq:beny_oreshkov}, the certified $N = 100$ dispersion gap~\eqref{eq:n100_gap}, and the finite-$N$ $U(1)$-covariant Approximate Eastin--Knill bound~\eqref{eq:eastin_knill}.
+\end{theorem}
+
+\section{Part II: Non-Planar BPT Wiring Walls and Circulant Lifted-Product qLDPC Codes}
+\label{sec:part2}
+
+\begin{theorem}[Sharp Quadratic Non-Planar BPT Wiring Walls and Refutation of the Naive $L^2 + E_{\mathrm{cross}}^2$ Bound]
+\par\smallskip\noindent\emph{Lean 4:} {\small\texttt{QTEQECLimits.nonplanar\ub bpt\ub quadratic\ub walls}}.\par\smallskip
+\label{thm:4.1}
+The following hold for every finite binary CSS code $C$ on $\mathrm{Fin}\,L \times \mathrm{Fin}\,L$ with $1 \le L, r, d$:
+\begin{enumerate}
+\item If \texttt{HasDistanceAtLeast C d} and \texttt{IsGridEmbedded C r L\ub edges}, setting $k \coloneqq \mathrm{cssLogicalDimZ}\,C$ and $E_{\mathrm{cross}} \coloneqq |L_{\mathrm{edges}}|$, then:
+\begin{align}
+\label{eq:quad_wall}
+k d^2 &\le 320 r^4 L^2 + 4 E_{\mathrm{cross}} d^2,\\
+\label{eq:dist_wall}
+1 \le k &\implies d \le 4 r L + 2 E_{\mathrm{cross}},
+\end{align}
+with $4 r L < d \implies E_{\mathrm{cross}} > 0 \land d - 4 r L \le 2 E_{\mathrm{cross}}$. Whenever $320 r^4 L^2 < k d^2$, we have $E_{\mathrm{cross}} > 0$ and $k d^2 - 320 r^4 L^2 \le 4 E_{\mathrm{cross}} d^2$. In the deep super-planar regime $2 \cdot 320 r^4 L^2 \le k d^2$, we have $k \le 8 E_{\mathrm{cross}}$, and if additionally $8 r L \le d$ and $1 \le k$, then $k d \le 32 E_{\mathrm{cross}}^2$.
+\item \textbf{(Asymptotic Refutation of the Naive $M(r^4 L^2 + E_{\mathrm{cross}}^2)$ Conjecture)} For any constant-weight (\texttt{IsLDPC C w q}) good qLDPC code with $k \ge \alpha L^2$, $d \ge \beta L^2$ ($\alpha, \beta > 0$), and any constant $M > 0$ satisfying $M(r^4 + 4 w^2 q^2) < \alpha \beta^2 L^2$, there exists an $(r, L_{\mathrm{edges}})$-embedding of $C$ such that
+\begin{equation}
+\label{eq:naive_refutation}
+M\bigl(r^4 L^2 + E_{\mathrm{cross}}^2\bigr) < k d^2.
+\end{equation}
+Thus the $+ 4 E_{\mathrm{cross}} d^2$ term in~\eqref{eq:quad_wall} cannot be improved to $O(E_{\mathrm{cross}}^2)$ in general.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $S_{\mathrm{cross}} = \mathrm{couplerEndpoints}\,L_{\mathrm{edges}}$, so $|S_{\mathrm{cross}}| \le 2 E_{\mathrm{cross}}$. For~\eqref{eq:dist_wall}, we prove by strong induction on the semi-perimeter $(x_1 - x_0) + (y_1 - y_0)$ that every grid box $B = [x_0, x_1) \times [y_0, y_1)$ of side length $\le s$ satisfying $4 r s + |B \cap S_{\mathrm{cross}}| < d$ is correctable (\texttt{IsCorrectable C B}): if a side is $\le 2r$, then $|B| \le 2rs < d$ so $B$ is correctable; otherwise, the inner box $I = [x_0+r, x_1-r) \times [y_0+r, y_1-r)$ is correctable by induction, $A = I \setminus S_{\mathrm{cross}}$ is shielded from $B^c$ by $B \setminus A$ (which has size $\le 4 r s + |B \cap S_{\mathrm{cross}}| < d$), and the BPT Expansion Lemma makes $A \cup (B \setminus A) = B$ correctable. Applying this to the full $L \times L$ grid yields $k = 0$ whenever $4 r L + 2 E_{\mathrm{cross}} < d$.
+
+For~\eqref{eq:quad_wall}, the edge cases $L^2 < d$, $d \le 8 r$, and $L < r$ are immediate. In the main regime $8 r < d$ and $r \le L$, choose $s = \lfloor d / (8r) \rfloor$ (or $s = L$ when $L \le s$) and partition the grid outside $S_{\mathrm{cross}}$ into alternating $r$-separated correctable tiles $A$ and horizontal/vertical strips $B$, absorbing the $O(r^2 (L/(s+r))^2)$ corner boxes plus $S_{\mathrm{cross}}$ into the separator $C_{\mathrm{sep}}$; the BPT capacity bound $k \le |C_{\mathrm{sep}}|$ then gives $k \le 320 r^4 L^2 / d^2 + 4 E_{\mathrm{cross}}$ (after accounting for heavy tiles via alternating $(r+1)$-strips), i.e.,~\eqref{eq:quad_wall}. The deep super-planar corollaries follow directly by arithmetic.
+
+For Part~(2), Theorem~\ref{thm:4.3}(3) furnishes an $(r, L_{\mathrm{edges}})$-embedding with $E_{\mathrm{cross}} \le 2 w q L^2$. Writing $n = L^2 \ge 1$, we have $r^4 n + E_{\mathrm{cross}}^2 \le (r^4 + 4 w^2 q^2) n^2$, whereas $k d^2 \ge \alpha \beta^2 n^3$, so $M(r^4 + 4 w^2 q^2) < \alpha \beta^2 n$ forces~\eqref{eq:naive_refutation}.
+\end{proof}
+
+\begin{theorem}[3D Non-Planar BPT, Holographic RT-Min-Cut Bridge, Coupler Phase-Transition, and Hardware Thresholds]
+\par\smallskip\noindent\emph{Lean 4:} {\small\texttt{QTEQECLimits.nonplanar\ub 3d\ub rt\ub bridge\ub and\ub coupler\ub phase\ub transition}}.\par\smallskip
+\label{thm:4.2}
+The following hold:
+\begin{enumerate}
+\item (2D Planar/Non-Planar Limits) For \texttt{IsGridEmbedded C r} $\emptyset$, $k d^2 \le 320 r^4 L^2$; for general $L_{\mathrm{edges}}$, $k d \le 20 r^2 L^2 + 2 d E_{\mathrm{cross}}$.
+\item (3D Non-Planar BPT) For any \texttt{IsGrid3DEmbedded C r L\_edges} code on $\mathrm{Fin}\,L \times \mathrm{Fin}\,L \times \mathrm{Fin}\,L$ with $1 \le L, r, d, s$, $s^3 < d$, and $s + r \le 2 L$, $k (s + r) \le 24 r L^3 + 2 (s + r) E_{\mathrm{cross}}$.
+\item (Holographic RT-Min-Cut Bridge) For any finite tensor network $N$ (\texttt{bondDim e >= 2}, nonempty \texttt{homologousCuts N L\_bdry}) and CSS code $C$ on the vertex set $V$ such that every homologous cut $C_{\mathrm{cut}}$ admits a separator $S$ with $|S| \le |\mathrm{tnCutEdges}\,N\,C_{\mathrm{cut}}|$, \texttt{IsXCorrectable C} $(C_{\mathrm{cut}} \setminus S)$, and \texttt{IsZCorrectable C} $C_{\mathrm{cut}}^c$, we have $k \le \mathrm{rtMinCutArea}\,N\,L_{\mathrm{bdry}}$.
+\item (Coupler Phase-Transition) No sequence of $(r, E_m)$-embedded CSS codes on $L_m \times L_m$ grids with constant rate $k_m \ge \alpha L_m^2$ ($\alpha > 0$) and diverging distance $d_m \to \infty$ can satisfy $|E_m| / L_m^2 \to 0$.
+\item (Max-Coupler-Length Wall) Every $(r, L_{\mathrm{edges}})$-embedded CSS code satisfies $k d^2 \le 320 \max(r, R_{\mathrm{long}})^4 L^2$.
+\item (Critical Coupler Fraction, Efficiency Ceiling, and Gross Benchmarks) For $n, d \ge 1$ and $\gamma \in \R$, $\gamma \le \mathrm{bptNonPlanarCap}(n,d,E)/\mathrm{bptPlanarCap}(n,d) \iff (\gamma - 1)/(2 d^2) \le E/n$. For $d \le L$, $k d^2 / (L^2 + E_{\mathrm{cross}}^2) \le (20 r^2 + 1) d$. Finally, for the $[[144,12,12]]$ and $[[288,12,18]]$ IBM Gross parameters~\cite{BravyiGross2024},
+\[
+\begin{gathered} f_c(12, 10) = \frac{1}{32} < \frac{1}{20}, \qquad f_c(18, 10) = \frac{1}{72} < \frac{1}{50}, \\ \mathrm{Cap}_{5\%}(144, 12) = 15, \qquad \mathrm{Cap}_{5\%}(288, 18) = \frac{260}{9}. \end{gathered}
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Bounded-Weight Circulant / Quasi-Cyclic Lifted-Product CSS Codes and Exact $\Theta(n)$ Coupler-Ceiling Tightness]
+\par\smallskip\noindent\emph{Lean 4:} {\small\texttt{QTEQECLimits.circulant\ub lifted\ub product\ub ldpc\ub and\ub coupler\ub tightness}}.\par\smallskip
+\label{thm:4.3}
+The following hold:
+\begin{enumerate}
+\item (Constant-Weight Lifted-Product CSS Families)
+\begin{enumerate}
+\item For any $\ell \ge 1$ and $S, T \subseteq \Z/\ell\Z$, \texttt{circPoly} $\ell\, S$ and \texttt{circPoly} $\ell\, T$ commute, have row/column weight $\le |S|$, and generate a valid Bivariate-Bicycle CSS code satisfying \texttt{IsLDPC} $(|S| + |T|)\,(\max(|S|, |T|))$.
+\item For any $m, \ell \ge 1$ and commuting $m \times m$ circulant block matrices $A, B$ with row/column support-card bounds $w_A, w_B, q_A, q_B$, \texttt{bbHX}/\texttt{bbHZ} generate a valid CSS code with constant-weight \texttt{IsLDPC} independent of the lift size $\ell$.
+\item For any $\ell_1, \ell_2 \ge 1$ and $S_1 \subseteq \Z/\ell_1\Z, S_2 \subseteq \Z/\ell_2\Z$, the hypergraph product of \texttt{circPoly} $\ell_1\, S_1$ and \texttt{circPoly} $\ell_2\, S_2$ is a valid CSS code with \texttt{IsLDPC} $(|S_1| + |S_2|)\,(\max(|S_1|, |S_2|))$.
+\end{enumerate}
+\item (Bounded-Weight Super-Planar HGP) Full-row-rank classical LDPC matrices $H_1, H_2$ (\texttt{HasClassicalDist} $d$, row/col weights $\le w, q$) produce a CSS code $C$ with \texttt{IsLDPC C (w + q) (max w q)}, \texttt{HasDistanceAtLeast C d}, $k = k_1 k_2$, and $320 r_{\mathrm{loc}}^4 n_{\mathrm{phys}} < k d^2$ whenever $1280 r_{\mathrm{loc}}^4 < \alpha^2 \beta^2 n_{\mathrm{phys}}$ under standard rate/distance lower bounds.
+\item (Exact $\Theta(n)$ Coupler-Ceiling Tightness) Every \texttt{IsLDPC C w q} code on $\mathrm{Fin}\,L \times \mathrm{Fin}\,L$ ($L, r \ge 1$) admits an $(r, L_{\mathrm{edges}})$-embedding with $E_{\mathrm{cross}} \le 2 w q L^2$. Conversely, for every constant-rate ($k \ge \alpha L^2$, $\alpha > 0$) super-planar ($k d^2 \ge 2 \cdot 320 r^4 L^2$) \texttt{IsLDPC C w q} code, EVERY $(r, L_{\mathrm{edges}})$-embedding requires $E_{\mathrm{cross}} \ge (\alpha / 8) L^2$, matching the $2 w q L^2$ upper bound up to constants.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows from commutativity of the group algebra $\F_2[\Z/\ell\Z]$, which makes $H_X H_Z^\top = A B + B A = 0$ over $\F_2$, while the weight of each row/column of a circulant or block-circulant depends only on the support cardinalities, never on $\ell$. Part~(2) combines the Tillich--Z\'emor hypergraph-product distance/dimension bounds~\cite{TillichZemor2014} with row/column weight additivity. For Part~(3), each qubit participates in at most $q$ $X$-checks and $q$ $Z$-checks, each of weight $\le w$, so the interaction graph has at most $2 w q L^2$ edges; the matching $(\alpha / 8) L^2$ lower bound follows immediately from Theorem~\ref{thm:4.1}(1) ($k \le 8 E_{\mathrm{cross}}$).
+\end{proof}
+
+\begin{theorem}[Part II Grand Synthesis]
+\par\smallskip\noindent\emph{Lean 4:} {\small\texttt{QTEQECLimits.nonplanar\ub qldpc\ub grand\ub synthesis}}.\par\smallskip
+\label{thm:4.4}
+The quadratic non-planar BPT wall~\eqref{eq:quad_wall}, single-qubit distance wall~\eqref{eq:dist_wall}, circulant Bivariate-Bicycle \texttt{IsLDPC} CSS construction, exact $\Theta(n)$ coupler-ceiling tightness $(\alpha/8) L^2 \le E_{\mathrm{cross}} \le 2 w q L^2$, max-coupler-length trade-off $k d^2 \le 320 \max(r, R_{\mathrm{long}})^4 L^2$, and certified IBM Gross $[[144,12,12]]$ / $[[288,12,18]]$ thresholds hold jointly.
+\end{theorem}
+
+\section{Independent Numerical Verification and Formalization Alignment}
+\label{sec:benchmarks}
+
+The companion script \texttt{scripts/verify\_qec\_limits\_benchmarks.py} independently verifies every concrete benchmark and tests the single-angle mixed-state JRSWW--Pinsker bound~\eqref{eq:single_angle_jrsww} on 50 random full-rank non-commuting $2 \times 2$ and $3 \times 3$ CPTP channels. Table~\ref{tab:benchmarks} summarizes the verified numerical values, and Table~\ref{tab:alignment} records the 1-to-1 alignment between this manuscript and \texttt{Challenge.lean} / \texttt{Solution.lean}.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Benchmark & Exact / Symbolic Value & Numerical Check (Python) \\
+\midrule
+Rotated Petz ($t = 0$) & $\normF{\cR^{[0]} - \rho}^2 = \frac{13}{16} - \frac{\sqrt{3}}{4}$ & $0.3794873$, fidelity $0.7165064$ \\
+Rotated Petz ($t^* = -\frac{\pi}{4\log 3}$) & $\normF{\cR^{[t^*]} - \rho}^2 = \frac{13}{16} - \frac{\sqrt{6}}{4}$ & $0.2001276$, fidelity $0.8061862$ ($+0.0897$) \\
+Single-angle JRSWW ($d=2, 3$) & $\frac{1}{2}\normF{\cR^{[t_0]}-\rho}^2 \le \Delta D$ & 50/50 non-commuting trials pass (max ratio $0.4085$) \\
+Certified $N = 100$ gap & $\sqrt{2\log 100}/10 < \Delta_{\mathrm{coh}}(1, 1/4)$ & $0.3034854 < 0.3767702$ (margin $+0.0733$) \\
+Gross $[[144,12,12]]$ & $f_c(12,10) = 1/32$, $\mathrm{Cap}_{5\%} = 15$ & $0.03125 < 0.05$, $\mathrm{Cap}_{5\%} = 15.0$ \\
+Gross $[[288,12,18]]$ & $f_c(18,10) = 1/72$, $\mathrm{Cap}_{5\%} = 260/9$ & $0.01389 < 0.02$, $\mathrm{Cap}_{5\%} = 28.8889$ \\
+Circulant BB ($\ell = 15$) & $H_X H_Z^\top = 0$, $w \le 6, q \le 3$ & $n = 30$, orthogonality exact, $w = 6, q = 3$ \\
+Naive $L^2 + E^2$ refutation & $L = 4000, \alpha = \beta = 0.1, M = 10$ & $k d^2 / [M(L^2 + E^2)] = 1.2346 > 1$ \\
+\bottomrule
+\end{tabular}
+\caption{Summary of independent numerical checks in \texttt{scripts/verify\ub qec\ub limits\ub benchmarks.py}.}
+\label{tab:benchmarks}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Manuscript Result & Lean 4 Identifier (\texttt{QTEQECLimits.*}) \\
+\midrule
+Theorem~\ref{thm:3.1} & \texttt{rotated\_petz\_and\_strict\_rotation\_advantage} \\
+Theorem~\ref{thm:3.2} & \texttt{mixed\_state\_jrsww\_pinsker\_and\_beny\_oreshkov} \\
+Theorem~\ref{thm:3.3} & \texttt{finite\_blocklength\_dispersion\_and\_approx\_eastin\_knill} \\
+Theorem~\ref{thm:3.4} & \texttt{aqec\_grand\_synthesis} \\
+Theorem~\ref{thm:4.1} & \texttt{nonplanar\_bpt\_quadratic\_walls} \\
+Theorem~\ref{thm:4.2} & \texttt{nonplanar\_3d\_rt\_bridge\_and\_coupler\_phase\_transition} \\
+Theorem~\ref{thm:4.3} & \texttt{circulant\_lifted\_product\_ldpc\_and\_coupler\_tightness} \\
+Theorem~\ref{thm:4.4} & \texttt{nonplanar\_qldpc\_grand\_synthesis} \\
+\bottomrule
+\end{tabular}
+\caption{Exact 1-to-1 bijection between manuscript theorems and Lean 4 declarations in \texttt{Challenge.lean} and \texttt{Solution.lean}.}
+\label{tab:alignment}
+\end{table}
+
+\paragraph{Verification Statement.}
+All eight theorems in Table~\ref{tab:alignment} are verified in Lean~4 (Lean~4 \texttt{v4.35.0-rc2}, Mathlib \texttt{065356127b1dc001}) with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and axioms strictly within \texttt{[propext, Quot.sound,} \texttt{Classical.choice]}. Six stylistic warning linters (\texttt{unusedVariables}, \texttt{deprecated}, \texttt{unusedSimpArgs}, \texttt{unusedTactic}, \texttt{unnecessarySeqFocus}, and \texttt{unreachableTactic}) are disabled locally in the internal proof submodules \texttt{Stage7Part1.lean}, \texttt{Stage7Part2.lean} and \texttt{Stage8Part1.lean}, \texttt{Stage8Part2.lean}. Lean's kernel checked only the eight formal theorems and their proofs; prose remarks, literature comparisons, and numerical checks were author-reviewed. No independent human peer refereeing has occurred.
+
+\begin{thebibliography}{17}
+
+\bibitem{JRSWW2018}
+M.~Junge, R.~Renner, D.~Sutter, M.~M.~Wilde, and A.~Winter,
+\emph{Universal recovery maps and approximate sufficiency of quantum relative entropy},
+Ann. Henri Poincar\'e \textbf{19} (2018), no.~10, 2955--2978,
+arXiv:1509.07127.
+
+\bibitem{Petz1986}
+D.~Petz,
+\emph{Sufficient subalgebras and the relative entropy of states of a von Neumann algebra},
+Commun. Math. Phys. \textbf{105} (1986), no.~1, 123--131.
+
+\bibitem{BenyOreshkov2010}
+C.~B\'eny and O.~Oreshkov,
+\emph{General Conditions for Approximate Quantum Error Correction and Near-Optimal Recovery Channels},
+Phys. Rev. Lett. \textbf{104} (2010), 120501,
+arXiv:0907.5391.
+
+\bibitem{EastinKnill2009}
+B.~Eastin and E.~Knill,
+\emph{Restrictions on Transversal Encoded Quantum Gate Sets},
+Phys. Rev. Lett. \textbf{102} (2009), 110502,
+arXiv:0811.4262.
+
+\bibitem{Faist2020}
+P.~Faist, S.~Nezami, V.~V.~Albert, G.~Salton, F.~Pastawski, P.~Hayden, and J.~Preskill,
+\emph{Continuous Symmetries and Approximate Quantum Error Correction},
+Phys. Rev. X \textbf{10} (2020), 041018,
+arXiv:1902.07714.
+
+\bibitem{TomamichelTan2013}
+M.~Tomamichel and V.~Y.~F.~Tan,
+\emph{A Tight Upper Bound for the Third-Order Asymptotics for Most Discrete Memoryless Channels},
+IEEE Trans. Inf. Theory \textbf{59} (2013), no.~11, 7041--7051,
+arXiv:1212.3689.
+
+\bibitem{Polyanskiy2010}
+Y.~Polyanskiy, H.~V.~Poor, and S.~Verd\'u,
+\emph{Channel Coding Rate in the Finite Blocklength Regime},
+IEEE Trans. Inf. Theory \textbf{56} (2010), no.~5, 2307--2359.
+
+\bibitem{BPT2010}
+S.~Bravyi, D.~Poulin, and B.~Terhal,
+\emph{Tradeoffs for Reliable Quantum Information Storage in 2D Systems},
+Phys. Rev. Lett. \textbf{104} (2010), 050503,
+arXiv:0909.5200.
+
+\bibitem{BaspinKrishna2022}
+N.~Baspin and A.~Krishna,
+\emph{Quantifying Nonlocality: How Outperforming Local Quantum Codes Is Expensive},
+PRX Quantum \textbf{3} (2022), 010324,
+arXiv:2106.00765.
+
+\bibitem{TillichZemor2014}
+J.-P.~Tillich and G.~Z\'emor,
+\emph{Quantum LDPC Codes With Positive Rate and Minimum Distance Proportional to the Square Root of the Blocklength},
+IEEE Trans. Inf. Theory \textbf{60} (2014), no.~2, 1193--1202,
+arXiv:0903.0566.
+
+\bibitem{PanteleevKalachev2022}
+P.~Panteleev and G.~Kalachev,
+\emph{Asymptotically Good Quantum and Locally Testable Classical LDPC Codes},
+in \emph{Proc. 54th Annual ACM SIGACT Symposium on Theory of Computing (STOC)}, 2022, pp.~375--388,
+arXiv:2111.03654.
+
+\bibitem{BravyiGross2024}
+S.~Bravyi, A.~W.~Cross, J.~M.~Gambetta, D.~Maslov, P.~Rall, and T.~J.~Yoder,
+\emph{High-threshold and low-overhead fault-tolerant quantum memory},
+Nature \textbf{627} (2024), 778--782,
+arXiv:2308.07915.
+
+\bibitem{JLMS2016}
+D.~L.~Jafferis, A.~Lewkowycz, J.~Maldacena, and S.~J.~Suh,
+\emph{Relative entropy equals bulk relative entropy},
+JHEP \textbf{06} (2016), 004,
+arXiv:1512.06431.
+
+\bibitem{KnillLaflamme1997}
+E.~Knill and R.~Laflamme,
+\emph{Theory of quantum error-correcting codes},
+Phys. Rev. A \textbf{55} (1997), no.~2, 900--911,
+arXiv:quant-ph/9604034.
+
+\bibitem{FuchsVanDeGraaf1999}
+C.~A.~Fuchs and J.~van~de~Graaf,
+\emph{Cryptographic Distinguishability Measures for Quantum-Mechanical States},
+IEEE Trans. Inf. Theory \textbf{45} (1999), no.~4, 1216--1227,
+arXiv:quant-ph/9712042.
+
+\bibitem{JongsmaQTE2026}
+E.~Jongsma,
+\emph{Quantum Tensor Entropy: Regularized Crofton Entanglement, Geometric Superadditivity, and Finite Holographic Bounds},
+Palomar Registry entry PALOMAR-2026-12-22-000047 (2026),
+\url{https://github.com/dionyziuz/quantum-tensor-entropy-palomar}.
+
+\bibitem{JongsmaQTEQEC2026}
+E.~Jongsma,
+\emph{Contracted Holographic Tensor Networks, Exact Harlow Quantum Error Correction, Non-Commuting JLMS, and the Perturbed Non-Commuting JLMS Gap Theorem in Lean 4} (2026),
+\url{https://github.com/dionyziuz/quantum-tensor-qec-palomar}.
+
+\end{thebibliography}
+
+\end{document}

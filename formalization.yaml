@@ -1,0 +1,316 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "Quantum Tensor QEC Limits: Single-Angle Rotated-Petz Recovery, Finite-N Approximate Eastin-Knill, Non-Planar BPT Wiring Walls, and Circulant Lifted-Product qLDPC Codes"
+  description: >-
+    A self-contained Lean 4 and Mathlib formalization of 8 headline theorems under namespace
+    QTEQECLimits unifying two fundamental limits of finite-dimensional quantum error correction:
+    Part I (Approximate QEC, Single-Angle Rotated-Petz / Mixed-State JRSWW-Pinsker, and Finite-N
+    Approximate Eastin-Knill) and Part II (Sharp Non-Asymptotic Quadratic Non-Planar BPT qLDPC
+    Wiring Walls and Bounded-Weight Circulant / Quasi-Cyclic Lifted-Product CSS Codes).
+    Built directly on Mathlib with zero custom axioms and zero external Lean dependencies beyond Mathlib:
+    (Theorem 3.1) For any finite-dimensional CPTP channel K, full-rank positive Hermitian sigma and
+    N(sigma), and rotation angle t in R: rotatedPetzMap K sigma hsigma hNsigma t is CPTP via
+    rotatedPetzKraus, fixes sigma (R^{[t]}(N(sigma)) = sigma), preserves trace and density matrices,
+    and reduces to petzRecoveryMap at t = 0; every isometry V is recovered identically for all t in R;
+    finite convex mixtures universalRotatedPetzMap w ts (w j >= 0, sum w j = 1) are CPTP, fix sigma,
+    are linear in pure-state fidelity, and satisfy squared Frobenius convexity; pure states satisfy
+    (1 - Re Tr(rho tau))^2 <= ||tau - rho||_F^2 <= 2(1 - Re Tr(rho tau)); and at sigma = diag(3/4, 1/4),
+    rho = |+><+|, and t* = -pi / (4 log 3), the phase-flip witness exhibits strict rotated-Petz gain
+    ||R^{[t*]}(N(rho)) - rho||_F^2 = 13/16 - sqrt(6)/4 < 13/16 - sqrt(3)/4 = ||R^{[0]}(N(rho)) - rho||_F^2
+    and strict fidelity gain 1/2 + sqrt(3)/8 < 1/2 + sqrt(6)/8.
+    (Theorem 3.2) Complementary-channel Stinespring duality, Knill-Laflamme leakage bound on code
+    subspaces (P rho P = rho), quantitative Beny-Oreshkov recovery-vs-leakage trade-off for diagonal
+    KL spectra c a >= c_0 > 0 with sum c a = 1, explicit dephasing leakage witness for q != 1/2,
+    global 2x coherence dominance on q in [1/4, 3/4], p in (0, 1] and certified 50/9x benchmarks at
+    q = 3/4, unbounded multiplicative non-commuting separation (forall p in (0, 1], M > 0, exists
+    q in (1/2, 1)), commuting rigidity of rotated Petz maps, an elementary scalar Hadamard three-lines
+    proof (zero Bochner integrals, zero SVD) of the single-angle (exists t_0 in R) general full-rank
+    mixed-state JRSWW-Pinsker bound (1/2) ||R^{[t_0]}(N(rho)) - rho||_F^2 <= D(rho || sigma) -
+    D(N(rho) || N(sigma)), and its universal finite-mixture corollary.
+    (Theorem 3.3) Second-order dispersion rates R_ach(C, V, eps, N) and R_conv(C, V, eps, N)
+    (C > 0, V > 0, 0 < eps < 1/2, N >= 1) with monotonicity, convergence to C, and exact delta-threshold;
+    holographic erasure capacity and dispersion positivity (0 < p_e < 1/2, cutSize >= 1, bondDim >= 2);
+    finite-blocklength coherence-vs-modular separation and certified N = 100 gap
+    sqrt(1/100) sqrt(2 log 100) < jlmsCoherenceDefect 1 (1/4); finite-N U(1)-covariant Approximate
+    Eastin-Knill (N >= 1, aqecIsU1CovariantCode V T_L T_phys) yielding the Omega(1/N^2) squared
+    Frobenius complementary-channel leakage lower bound (Delta Q / (N M_loc))^2 <= ||N^c(V rho_1 V^H) -
+    N^c(V rho_2 V^H)||_F^2 and strict distinguishability when Delta Q > 0; and Heisenberg-vs-SQL separation.
+    (Theorem 3.4) Part I Grand Synthesis unifying general Pinsker-Klein rigidity, N-copy coherence
+    invariance, single-angle mixed-state JRSWW-Pinsker, strict rotated-Petz witness, Beny-Oreshkov
+    trade-off, certified N = 100 gap, and finite-N Approximate Eastin-Knill.
+    (Theorem 4.1) For any CSSCode (Fin L x Fin L) mx mz with 1 <= L, 1 <= r, 1 <= d,
+    HasDistanceAtLeast C d, and IsGridEmbedded C r L_edges: sharp quadratic non-planar BPT wiring wall
+    k d^2 <= 320 r^4 L^2 + 4 E_cross d^2, single-qubit super-planar distance wall
+    1 <= k -> d <= 4 r L + 2 E_cross, super-planar coupler forcing, deep super-planar scaling
+    k <= 8 E_cross and (8 r L <= d -> 1 <= k -> k d <= 32 E_cross^2), plus asymptotic refutation of
+    the naive M (r^4 L^2 + E_cross^2) bound by constant-weight (IsLDPC C w q) good qLDPC codes
+    (k >= alpha L^2, d >= beta L^2) whenever M (r^4 + 4 w^2 q^2) < alpha beta^2 L^2.
+    (Theorem 4.2) 2D planar/non-planar BPT limits, 3D non-planar BPT bound on Fin L x Fin L x Fin L
+    (s^3 < d, s + r <= 2 L), holographic RT-min-cut to CSS logical dimension bridge, o(n) coupler
+    impossibility phase transition for constant-rate growing-distance CSS families, max-coupler-length
+    trade-off k d^2 <= 320 max(r, R_long)^4 L^2, exact critical coupler fraction equivalence,
+    coupler-efficiency ceiling at d <= L, and certified IBM Gross [[144,12,12]] and [[288,12,18]]
+    critical coupler thresholds.
+    (Theorem 4.3) Binary circulant Bivariate-Bicycle, quasi-cyclic block-circulant, and lifted-HGP
+    CSS codes with constant-weight IsLDPC independent of lift size ell, bounded-weight super-planar
+    HGP theorem breaking 320 r_loc^4 n_phys whenever 1280 r_loc^4 < alpha^2 beta^2 n_phys, universal
+    O(n) embedding upper bound E_cross <= 2 w q L^2 for IsLDPC C w q, and exact Theta(n) coupler-ceiling
+    tightness (alpha/8) L^2 <= E_cross <= 2 w q L^2.
+    (Theorem 4.4) Part II Grand Synthesis unifying the non-planar BPT wiring walls, circulant
+    lifted-product IsLDPC CSS codes, Theta(n) coupler-ceiling tightness, max-coupler-length trade-off,
+    and IBM Gross benchmarks.
+    Infinite-dimensional von Neumann algebras, continuous-variable channels, and asymptotic fault-tolerant
+    threshold theorems remain outside the scope of this work.
+  authors:
+    - "Edwin Jongsma"
+  license: "MIT"
+  responsible_maintainers:
+    - "Edwin Jongsma"
+
+classification:
+  arxiv: ["quant-ph", "math-ph", "cs.LO"]
+  msc2020: ["81P70", "81P45", "94B05", "68V20"]
+
+sources:
+  - title: "Quantum Error-Correction Limits in Lean 4: Single-Angle Rotated-Petz Recovery, Finite-N Approximate Eastin-Knill, Non-Planar BPT Wiring Walls, and Circulant Lifted-Product qLDPC Codes"
+    authors:
+      - "Edwin Jongsma"
+    id: "https://github.com/dionyziuz/quantum-tensor-qec-limits-palomar"
+    type: "paper"
+    relationship: "formalizes"
+    note: >-
+      Standalone Lean 4 + Mathlib formalization and companion manuscript (paper/main.tex) proving
+      8 headline theorems under namespace QTEQECLimits.
+      Classical/literature vs. program-specific partition:
+      Part I formalizes finite-dimensional rotated-Petz recovery maps (Junge-Renner-Sutter-Wilde-Winter 2018),
+      complementary-channel duality and approximate Knill-Laflamme / Beny-Oreshkov recovery-vs-leakage
+      trade-offs (Beny-Oreshkov 2010), finite-blocklength dispersion envelopes (Tomamichel-Tan 2013;
+      Polyanskiy-Poor-Verdu 2010), and finite-N U(1)-covariant Approximate Eastin-Knill bounds
+      (Eastin-Knill 2009; Faist-Nezami-Albert-Salton-Pastawski-Hayden-Preskill 2020). Program-specific
+      formal contributions include the elementary zero-Bochner-integral, zero-SVD scalar Hadamard
+      three-lines proof yielding a single finite rotation angle t_0 in R for general full-rank mixed-state
+      JRSWW-Pinsker in Frobenius norm, the explicit t* = -pi / (4 log 3) strict rotated-Petz witness,
+      the certified N = 100 dispersion gap, and the unified Lean 4 composition.
+      Part II formalizes finite-grid non-planar Bravyi-Poulin-Terhal (BPT) wiring walls
+      (Bravyi-Poulin-Terhal 2010; Baspin-Krishna 2022), 3D non-planar BPT bounds, holographic
+      RT-min-cut bridges, and constant-weight circulant / quasi-cyclic lifted-product CSS codes
+      (Tillich-Zemor 2014; Panteleev-Kalachev 2021; Bravyi et al. 2024). Program-specific formal
+      contributions include the non-asymptotic explicit-constant quadratic wall
+      k d^2 <= 320 r^4 L^2 + 4 E_cross d^2 and single-qubit wall d <= 4 r L + 2 E_cross, the formal
+      asymptotic refutation of the naive M (r^4 L^2 + E_cross^2) bound by IsLDPC good qLDPC codes,
+      exact Theta(n) coupler-ceiling tightness matching the lower and upper bounds, and certified
+      IBM Gross [[144,12,12]] / [[288,12,18]] rational thresholds.
+      Wider literature priority beyond the cited references is unknown and not claimed.
+  - title: "Universal recovery maps and approximate sufficiency of quantum relative entropy"
+    authors:
+      - "Marius Junge"
+      - "Renato Renner"
+      - "David Sutter"
+      - "Mark M. Wilde"
+      - "Andreas Winter"
+    id: "https://arxiv.org/abs/1509.07127"
+    type: "paper"
+    relationship: "independently-proves"
+    note: >-
+      Establishes universal rotated-Petz recovery maps and the JRSWW relative-entropy recovery
+      inequality (in Uhlmann fidelity / trace distance via complex interpolation). Theorem 3.2(8)-(9)
+      formalizes a finite-dimensional full-rank Frobenius-norm single-angle version via an elementary
+      scalar Hadamard three-lines argument.
+  - title: "General Conditions for Approximate Quantum Error Correction and Near-Optimal Recovery Channels"
+    authors:
+      - "Cedric Beny"
+      - "Ognyan Oreshkov"
+    id: "https://arxiv.org/abs/0907.5391"
+    type: "paper"
+    relationship: "independently-proves"
+    note: >-
+      Establishes approximate Knill-Laflamme recovery-vs-leakage trade-offs via complementary channels,
+      formalized in Frobenius norm for diagonal KL spectra in Theorem 3.2(1)-(3).
+  - title: "Continuous Symmetries and Approximate Quantum Error Correction"
+    authors:
+      - "Philippe Faist"
+      - "Sepehr Nezami"
+      - "Victor V. Albert"
+      - "Grant Salton"
+      - "Fernando Pastawski"
+      - "Patrick Hayden"
+      - "John Preskill"
+    id: "https://arxiv.org/abs/1902.07714"
+    type: "paper"
+    relationship: "independently-proves"
+    note: >-
+      Establishes quantitative finite-N Approximate Eastin-Knill bounds for U(1)-covariant codes,
+      formalized in Frobenius complementary-channel leakage form in Theorem 3.3(4).
+  - title: "Tradeoffs for reliable quantum information storage in 2D systems"
+    authors:
+      - "Sergey Bravyi"
+      - "David Poulin"
+      - "Barbara Terhal"
+    id: "https://arxiv.org/abs/0909.5200"
+    type: "paper"
+    relationship: "independently-proves"
+    note: >-
+      Establishes the 2D planar BPT bound k d^2 = O(L^2), whose explicit-constant non-planar
+      generalizations are formalized in Theorems 4.1 and 4.2.
+  - title: "Quantifying nonlocality: how outperforming local quantum codes is expensive"
+    authors:
+      - "Nouedyn Baspin"
+      - "Anirudh Krishna"
+    id: "https://arxiv.org/abs/2106.00765"
+    type: "paper"
+    relationship: "independently-proves"
+    note: >-
+      Establishes non-planar interaction-graph and long-range coupler lower bounds for 2D-embedded
+      quantum codes, whose explicit-constant quadratic and coupler-tightness versions are formalized
+      in Theorems 4.1-4.3.
+  - title: "High-threshold and low-overhead fault-tolerant quantum memory"
+    authors:
+      - "Sergey Bravyi"
+      - "Andrew W. Cross"
+      - "Jay M. Gambetta"
+      - "Dmitri Maslov"
+      - "Patrick Rall"
+      - "Theodore J. Yoder"
+    id: "https://arxiv.org/abs/2308.07915"
+    type: "paper"
+    relationship: "background"
+    note: >-
+      Introduces Bivariate-Bicycle (BB) qLDPC codes including the [[144,12,12]] Gross and
+      [[288,12,18]] two-gross codes used as concrete parameter benchmarks in Theorems 4.2-4.4.
+  - title: "Quantum Tensor Error Correction: Contracted Holographic Tensor Networks, Exact Harlow QEC, Non-Commuting JLMS, and the Perturbed Non-Commuting JLMS Gap Theorem"
+    authors:
+      - "Edwin Jongsma"
+    id: "https://github.com/dionyziuz/quantum-tensor-qec-palomar"
+    type: "paper"
+    relationship: "background"
+    note: >-
+      Prior companion formalization establishing exact Harlow holographic QEC and the perturbed
+      non-commuting JLMS gap on 2x2 depolarizing channels.
+
+related_formalizations:
+  - id: "https://github.com/dionyziuz/quantum-tensor-entropy-palomar"
+    relationship: "adapts"
+    note: >-
+      Carries forward the finite TensorNetwork, tnCutEdges, rtCutBond, homologousCuts, and
+      rtMinCutArea definitions (MIT license, PALOMAR-2026-12-22-000047) for the RT-min-cut to CSS
+      logical dimension bridge in Theorem 4.2(3).
+  - id: "https://github.com/dionyziuz/quantum-tensor-qec-palomar"
+    relationship: "independent"
+    note: >-
+      Companion exact holographic QEC and perturbed non-commuting JLMS formalization (MIT license).
+
+alignment:
+  namespace: "QTEQECLimits"
+  statements:
+    - source: "Theorem 3.1"
+      lean: "QTEQECLimits.rotated_petz_and_strict_rotation_advantage"
+      status: "complete"
+      note: >-
+        For finite-dimensional CPTP K, full-rank positive Hermitian sigma and N(sigma), and t in R:
+        rotated-Petz CPTP realization, fixed point R^{[t]}(N(sigma)) = sigma, trace and density-matrix
+        preservation, t = 0 Petz reduction; exact isometry recovery for all t in R; finite convex
+        mixtures (w j >= 0, sum w j = 1) CPTP, fixed point, fidelity linearity, and squared Frobenius
+        convexity; pure-state Frobenius-fidelity chain; and explicit non-commuting phase-flip witness
+        at sigma = diag(3/4, 1/4), rho = |+><+|, t* = -pi/(4 log 3) with exact Frobenius and fidelity gain.
+    - source: "Theorem 3.2"
+      lean: "QTEQECLimits.mixed_state_jrsww_pinsker_and_beny_oreshkov"
+      status: "complete"
+      note: >-
+        Complementary-channel Stinespring duality; Knill-Laflamme leakage bound on P rho P = rho;
+        Beny-Oreshkov leakage-vs-recovery trade-off for diagonal KL spectra c a >= c_0 > 0, sum c a = 1;
+        dephasing complementary-channel witness (0 < r <= 1, 0 < q < 1, q != 1/2, 0 < p < 1);
+        global 2x (q in [1/4, 3/4], p in (0, 1]) and 50/9x (q = 3/4) JLMS dominance benchmarks;
+        unbounded multiplicative non-commuting separation; commuting rigidity of rotated Petz maps;
+        single-angle (exists t_0 in R) full-rank mixed-state JRSWW-Pinsker bound
+        (1/2) ||R^{[t_0]}(N(rho)) - rho||_F^2 <= D(rho || sigma) - D(N(rho) || N(sigma));
+        and universal finite-mixture corollary.
+    - source: "Theorem 3.3"
+      lean: "QTEQECLimits.finite_blocklength_dispersion_and_approx_eastin_knill"
+      status: "complete"
+      note: >-
+        Second-order dispersion rates R_ach and R_conv (C > 0, V > 0, 0 < eps < 1/2, N >= 1) with
+        monotonicity, convergence to C, and exact delta-threshold; holographic erasure capacity and
+        dispersion positivity (0 < p_e < 1/2, cutSize >= 1, bondDim >= 2, 0 < eps < 1/2);
+        finite-blocklength coherence-vs-modular separation and certified N = 100 gap;
+        finite-N U(1)-covariant Approximate Eastin-Knill (N >= 1, aqecIsU1CovariantCode V T_L T_phys)
+        Omega(1/N^2) complementary-channel Frobenius leakage lower bound and strict distinguishability
+        for Delta Q > 0; and Heisenberg-vs-SQL separation (c_H > 0, c_SQL > 0).
+    - source: "Theorem 3.4"
+      lean: "QTEQECLimits.aqec_grand_synthesis"
+      status: "complete"
+      note: >-
+        Part I Grand Synthesis combining full-rank quantum Pinsker-Klein rigidity, N-copy coherence
+        fraction invariance (q in [1/4, 3/4], p in (0, 1], N >= 1), single-angle mixed-state
+        JRSWW-Pinsker, strict rotated-Petz witness at t* = -pi/(4 log 3), Beny-Oreshkov trade-off,
+        certified N = 100 gap, and finite-N U(1)-covariant Approximate Eastin-Knill.
+    - source: "Theorem 4.1"
+      lean: "QTEQECLimits.nonplanar_bpt_quadratic_walls"
+      status: "complete"
+      note: >-
+        For any CSSCode (Fin L x Fin L) mx mz with 1 <= L, 1 <= r, 1 <= d, HasDistanceAtLeast C d,
+        IsGridEmbedded C r L_edges: sharp quadratic non-planar BPT wall
+        k d^2 <= 320 r^4 L^2 + 4 E_cross d^2, single-qubit distance wall 1 <= k -> d <= 4 r L + 2 E_cross,
+        super-planar coupler forcing, deep super-planar scaling k <= 8 E_cross and
+        (8 r L <= d -> 1 <= k -> k d <= 32 E_cross^2), plus asymptotic refutation of naive
+        M (r^4 L^2 + E_cross^2) by IsLDPC C w q good qLDPC codes (k >= alpha L^2, d >= beta L^2)
+        whenever M (r^4 + 4 w^2 q^2) < alpha beta^2 L^2.
+    - source: "Theorem 4.2"
+      lean: "QTEQECLimits.nonplanar_3d_rt_bridge_and_coupler_phase_transition"
+      status: "complete"
+      note: >-
+        2D planar/non-planar BPT limits (1 <= L, r, d); 3D non-planar BPT on Fin L x Fin L x Fin L
+        (1 <= L, r, d, s, s^3 < d, s + r <= 2 L); holographic RT-min-cut to CSS logical dimension
+        bridge (bondDim >= 2, nonempty homologous cuts); o(n) coupler impossibility phase transition
+        for constant-rate (alpha > 0) growing-distance (d -> atTop) CSS families; max-coupler-length
+        trade-off k d^2 <= 320 max(r, R_long)^4 L^2; critical coupler fraction equivalence (1 <= n, d);
+        coupler-efficiency ceiling at d <= L; and certified IBM Gross [[144,12,12]] and [[288,12,18]]
+        thresholds.
+    - source: "Theorem 4.3"
+      lean: "QTEQECLimits.circulant_lifted_product_ldpc_and_coupler_tightness"
+      status: "complete"
+      note: >-
+        Binary circulant BB CSS + IsLDPC (|S|+|T|, max |S| |T|); quasi-cyclic block-circulant CSS +
+        IsLDPC independent of lift size ell; lifted-HGP of circulants + IsLDPC; bounded-weight IsLDPC
+        super-planar HGP theorem breaking 320 r_loc^4 n_phys whenever 1280 r_loc^4 < alpha^2 beta^2 n_phys;
+        universal O(n) embedding upper bound E_cross <= 2 w q L^2 for IsLDPC C w q; and exact Theta(n)
+        coupler-ceiling tightness (alpha/8) L^2 <= E_cross <= 2 w q L^2 for super-planar IsLDPC codes.
+    - source: "Theorem 4.4"
+      lean: "QTEQECLimits.nonplanar_qldpc_grand_synthesis"
+      status: "complete"
+      note: >-
+        Part II Grand Synthesis combining the quadratic non-planar BPT and single-qubit distance walls,
+        circulant BB IsLDPC existence, exact Theta(n) coupler-ceiling tightness, max-coupler-length
+        trade-off, and certified IBM Gross [[144,12,12]] and [[288,12,18]] benchmarks.
+
+status:
+  completeness: "complete"
+  scope: >-
+    All 8 public theorems in comparator.json are proved in Solution.lean (with submodules
+    Solution/Defs.lean, Solution/Stage7Part1.lean, Solution/Stage7Part2.lean, Solution/Stage8Part1.lean,
+    Solution/Stage8Part2.lean) against Lean 4 v4.35.0-rc2 and Mathlib rev 065356127b1dc0016f66b7283ce0ce2c4055aa55
+    with zero sorry, zero admit, zero native_decide, zero warnings under -DwarningAsError=true, and
+    only standard axioms [propext, Quot.sound, Classical.choice]. Scope is strictly finite-dimensional
+    complex matrices and finite binary CSS codes on 2D/3D grids; infinite-dimensional von Neumann
+    algebras and asymptotic fault-tolerant decoding thresholds are out of scope.
+
+toolchain:
+  prover: "lean4"
+  version: "leanprover/lean4:v4.35.0-rc2"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Edwin Jongsma"
+  notes: >-
+    (a) Manual author audit of Challenge.lean statements, types, and hypotheses (noting that
+    Challenge.lean deliberately contains 8 theorem-body sorry placeholders and 0 sorry in definitions).
+    (b) Live Lean 4 kernel verification of Solution.lean and all Solution/*.lean submodules with
+    -DwarningAsError=true (0 errors, 0 warnings, 0 sorry, axioms strictly a subset of
+    [propext, Quot.sound, Classical.choice]) plus independent Python numerical benchmark verification
+    (scripts/verify_qec_limits_benchmarks.py).
+    (c) Local automated LLM-assisted science_checker audit passes (palomar_preflight.py,
+    palomar_audit_workflow.py, and arxiv_audit_workflow.py) on repository metadata, Lean packaging,
+    and companion manuscript paper/main.tex.
+    No independent human peer refereeing has occurred.
